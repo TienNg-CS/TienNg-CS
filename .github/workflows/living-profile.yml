@@ -1,0 +1,118 @@
+name: Living Cozy Pixel Profile (Full Weather Sync)
+
+on:
+  schedule:
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snake:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate Weather-Synced Snake SVGs
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/snake-morning.svg?palette=github-dark&color_snake=#38bdf8&color_dots=#161b22,#0c4a6e,#0284c7,#38bdf8,#fde047
+            dist/snake-sunset.svg?palette=github-dark&color_snake=#fb7185&color_dots=#161b22,#4c1d3d,#9d174d,#f43f5e,#fb923c
+            dist/snake-rain.svg?palette=github-dark&color_snake=#7dd3fc&color_dots=#161b22,#1e293b,#334155,#38bdf8,#bae6fd
+            dist/snake-night.svg?palette=github-dark&color_snake=#fbbf24&color_dots=#161b22,#283457,#3d59a1,#7aa2f7,#fbbf24
+
+      - name: Push Snake SVGs to output branch
+        uses: crazy-max/ghaction-github-pages@v4
+        with:
+          target_branch: output
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  update-profile:
+    runs-on: ubuntu-latest
+    needs: snake
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate 3D Contribution City
+        uses: yoshi389111/github-profile-3d-contrib@latest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          USERNAME: ${{ github.repository_owner }}
+
+      - name: Sync Window GIF, Typing Color, HUD, 3D City & Snake with Vietnam Time & Weather
+        run: |
+          python3 - << 'EOF'
+          import json, re, urllib.request
+          from datetime import datetime, timezone, timedelta
+
+          now = datetime.now(timezone(timedelta(hours=7)))
+          h = now.hour
+          temp, desc_txt = "28", "Clear"
+          try:
+              req = urllib.request.Request("https://wttr.in/Ho+Chi+Minh?format=j1", headers={"User-Agent": "curl/8.0"})
+              data = json.loads(urllib.request.urlopen(req, timeout=10).read().decode())
+              cur = data["current_condition"][0]
+              temp = cur["temp_C"]
+              desc_txt = cur["weatherDesc"][0]["value"]
+          except Exception:
+              pass
+
+          dl = desc_txt.lower()
+          if any(k in dl for k in ["thunder", "storm"]):
+              gif, hex_c, city, snake, phase = "./assets/pixel-cozy-storm.gif", "C084FC", "profile-night-view.svg", "snake-night.svg", "⛈ STORM"
+          elif any(k in dl for k in ["rain", "shower", "drizzle"]):
+              gif, hex_c, city, snake, phase = "./assets/pixel-cozy-rain.gif", "7DD3FC", "profile-gitblock.svg", "snake-rain.svg", "🌧 RAINY"
+          elif 5 <= h < 12:
+              gif, hex_c, city, snake, phase = "./assets/pixel-cozy-morning.gif", "38BDF8", "profile-south-season.svg", "snake-morning.svg", "☀ MORNING"
+          elif 12 <= h < 16:
+              gif, hex_c, city, snake, phase = "./assets/pixel-cozy-cloudy.gif", "CBD5E1", "profile-south-season.svg", "snake-rain.svg", "☁ CLOUDY"
+          elif 16 <= h < 20:
+              gif, hex_c, city, snake, phase = "./assets/pixel-cozy-sunset.gif", "FB923C", "profile-night-rainbow.svg", "snake-sunset.svg", "🌆 SUNSET"
+          else:
+              gif, hex_c, city, snake, phase = "./assets/pixel-cozy-night.gif", "FBBF24", "profile-night-view.svg", "snake-night.svg", "🌙 NIGHT"
+
+          hud_line = f'`{phase}  |  {now.strftime("%H:%M")} ICT  |  {temp}°C · {desc_txt}  |  Ho Chi Minh City`'
+          readme = open("README.md", encoding="utf-8").read()
+          readme = re.sub(
+              r"<!-- WINDOW-GIF-START -->.*?<!-- WINDOW-GIF-END -->",
+              f'<!-- WINDOW-GIF-START -->\n<img src="{gif}" width="100%" alt="TienNg-CS Cozy Pixel Workspace" />\n<!-- WINDOW-GIF-END -->',
+              readme,
+              flags=re.S,
+          )
+          readme = re.sub(
+              r"<!-- TYPING-SVG-START -->.*?<!-- TYPING-SVG-END -->",
+              f'<!-- TYPING-SVG-START -->\n<a href="https://git.io/typing-svg">\n  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=2800&pause=1000&color={hex_c}&center=true&vCenter=true&width=580&lines=Hi%2C+I\'m+Tien+Nguyen+-+CSE+-+AI%2FML;Welcome+to+my+cozy+corner+on+GitHub" alt="Typing SVG" />\n</a>\n<!-- TYPING-SVG-END -->',
+              readme,
+              flags=re.S,
+          )
+          readme = re.sub(
+              r"<!-- WEATHER-HUD-START -->.*?<!-- WEATHER-HUD-END -->",
+              f'<!-- WEATHER-HUD-START -->\n{hud_line}\n<!-- WEATHER-HUD-END -->',
+              readme,
+              flags=re.S,
+          )
+          readme = re.sub(
+              r"<!-- CITY-3D-START -->.*?<!-- CITY-3D-END -->",
+              f'<!-- CITY-3D-START -->\n  <img src="./profile-3d-contrib/{city}" width="100%" alt="3D Contribution City" />\n<!-- CITY-3D-END -->',
+              readme,
+              flags=re.S,
+          )
+          readme = re.sub(
+              r"<!-- SNAKE-SVG-START -->.*?<!-- SNAKE-SVG-END -->",
+              f'<!-- SNAKE-SVG-START -->\n  <img alt="contribution snake" src="https://raw.githubusercontent.com/TienNg-CS/TienNg-CS/output/{snake}" />\n<!-- SNAKE-SVG-END -->',
+              readme,
+              flags=re.S,
+          )
+          open("README.md", "w", encoding="utf-8").write(readme)
+          EOF
+
+      - name: Commit & Push Updates
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git diff --cached --quiet || git commit -m "🌤️ Sync cozy pixel profile with live weather"
+          git push
