@@ -23,8 +23,7 @@
 ### Selected Work
 | Project | Description | Language |
 | :--- | :--- | :---: |
-| **[cse-programming1](https://github.com/TienNg-CS/cse-programming1)** | C fundamentals, pointers, memory layout & structured CS labs | `C` |
-| **[programming-1](https://github.com/TienNg-CS/programming-1)** | Algorithmic exercises & clean problem-solving drills from scratch | `C` |
+| **[Group-Project-Intro-To-CS](https://github.com/TienNg-CS/Group-Project-Intro-To-CS)** | AI Facial Skin Analysis and Skincare Product Recommendation System | `Python` |
 
 ### 3D Contribution City
 <div align="center">
