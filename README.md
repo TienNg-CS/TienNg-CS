@@ -13,7 +13,7 @@
 <!-- TYPING-SVG-END -->
 
 <!-- WEATHER-HUD-START -->
-`🌧 RAINY  |  16:56 ICT  |  33°C · Patchy rain nearby  |  Ho Chi Minh City`
+`🌧 RAINY  |  01:25 ICT  |  27°C · Patchy rain nearby  |  Ho Chi Minh City`
 <!-- WEATHER-HUD-END -->
 
 </div>
