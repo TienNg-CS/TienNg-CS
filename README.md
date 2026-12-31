@@ -13,7 +13,7 @@
 <!-- TYPING-SVG-END -->
 
 <!-- WEATHER-HUD-START -->
-`🌙 NIGHT  |  21:00 ICT  |  27°C · Clear   |  Ho Chi Minh City`
+`🌙 NIGHT  |  04:14 ICT  |  25°C · Partly Cloudy   |  Ho Chi Minh City`
 <!-- WEATHER-HUD-END -->
 
 </div>
