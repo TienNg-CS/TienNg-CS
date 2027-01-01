@@ -15,7 +15,7 @@ PROJECTS = [("CICA", "#8ff0c4")]
 FACADES = [("#c9a24f", "#8f7238"), ("#6f9c8c", "#4c7064"), ("#c98a78", "#8f5f52"), ("#8fa3c2", "#62728c"), ("#cfc3a4", "#948a70"), ("#a87f9a", "#76586c")]
 SHIRTS = ["#e4574f", "#4fa3e4", "#f0c24a", "#e8e8e8", "#6fc28a", "#c98ae0"]
 # One letter per lot: t houses, c cafe, b banh mi, p pho, H home, P project, m market, g trees, . open pavement
-STREET = "tb.tH.P.ctb.P.ptgm.tc"
+STREET = "tb.tH.P.ctb.P.ptgm.tcg.tb.P.tt.ptgct"
 
 WHEEL_DAYS, TOWER_DAYS = 7, 30
 
@@ -163,7 +163,7 @@ def home(x, y, rng, signs):
     out += f'<g transform="translate({x - 5:g} {top - 11:g}) scale(.27)">{art("cat.svg")}</g><text class="z" x="{x - 5:g}" y="{top - 11:g}" font-size="6" fill="#e6edf5">z</text>'
     # map label floating over the roof, in the style of a maps app
     signs.append(
-        f'<g transform="translate({x + 3:g} {top - 17:g}) scale(.72)"><g class="p"><path d="M0 0L-5-7H-32Q-38-7-38-13V-16Q-38-22-32-22H32Q38-22 38-16V-13Q38-7 32-7H5z" fill="#ff5d5d" stroke="#fff3df" stroke-width="1.200"/>'
+        f'<g transform="translate({x + 3:g} {top - 17:g}) scale(1.1)"><g class="p"><path d="M0 0L-5-7H-32Q-38-7-38-13V-16Q-38-22-32-22H32Q38-22 38-16V-13Q38-7 32-7H5z" fill="#ff5d5d" stroke="#fff3df" stroke-width="1.200"/>'
         '<path d="M-33.500-14.500L-28-20L-22.500-14.500H-24V-9.500H-32V-14.500z" fill="#fff3df"/><path d="M-29.200-9.500v-3h2.400v3z" fill="#ff5d5d"/>'
         '<text x="7" y="-11.200" font-size="9" textLength="52" lengthAdjust="spacingAndGlyphs" class="t" fill="#fffaf0">MEIN HAUS</text></g></g>'
     )
@@ -265,4 +265,7 @@ def tower(x, ground, best):
 
 
 def rewards(best, ground):
-    return (wheel(650, 172) if best >= WHEEL_DAYS else "") + tower(838, ground, best)
+    return (
+        (f'<g transform="translate(1010 {ground - 210}) scale(1.4)">{wheel(0, 0)}</g>' if best >= WHEEL_DAYS else "")
+        + f'<g transform="translate(1222 {ground}) scale(1.25)">{tower(0, 0, best)}</g>'
+    )

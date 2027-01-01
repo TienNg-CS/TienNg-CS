@@ -1,30 +1,42 @@
-"""Draw assets/city.svg, a downtown at night built from the contribution calendar.
+"""Draw assets/city.svg, a riverside downtown at night built from the contribution calendar.
 
 Contribution levels (0-4) are read from assets/snake.svg, which the workflow
-generates first. Every day is one city block: a plaza, park or car park for a
-quiet day, then a shop, an apartment block, an office and a skyscraper as the
-level goes up. The Saigon street in front and the landmarks behind the city are
-extras that do not stand for single days; see saigon.py.
+generates first. The year is split into two districts: the older half at the
+back and the latest half by the river, with a boulevard before every month.
+Every day is one city block: an open lot for a quiet day, then a shop, an
+apartment block, an office and a skyscraper as the level goes up. Weeks without
+any contribution become a park (green.py). The Saigon street (saigon.py) and the
+river (river.py) are extras that do not stand for single days.
 """
+import datetime
 import json
 import os
 import random
 import re
 import urllib.request
 
+from green import area, lamp, month_road, park, small_tree
 from iso import box, flat, panel, poly
+from river import bridge, pier, quay, reflections, sampan, water, water_bus
 from saigon import bus, power_lines, rewards, street, streaks, swarm
 
 SNAKE = "assets/snake.svg"
 CITY = "assets/city.svg"
 STATS = "assets/stats.json"  # last known numbers, used when GitHub cannot be reached
-WEEKS = 22
-W, H = 880, 514
+W, H = 1344, 896
 TX, TY = 24, 12  # half width and half height of a block, streets included
 CURB = 5  # street width taken from each side of a block
-OX, OY = 296, 104  # top corner of the city
-DEPTH = 10  # 7 days, a boulevard, the Saigon street and a front road
-PAVEMENT = 9.1  # where the front road starts
+OX, OY = 482, 196  # top corner of the city
+LENGTH = 35  # land along the week axis, enough for the longest half year with its boulevards
+ROAD = 0.85  # width of a month boulevard
+AVENUE = 2  # the grand boulevard between the two districts
+FRONT = 7 + AVENUE  # where the district by the river starts
+STREET = FRONT + 7  # where the Saigon street starts
+PAVEMENT = STREET + 2.1  # where the riverside road starts
+QUAY = STREET + 3  # where the promenade starts
+SHORE = QUAY + 0.5
+WALL = 15  # height of the quay wall
+HORIZON = 452
 SKY = "#0d1420"
 
 QUERY = """query($login: String!) {
@@ -82,7 +94,7 @@ def fetch_stats():
 
 
 def billboard(stats, active_days, best, current):
-    """LED board in the empty corner below the city."""
+    """LED board on the water below the city."""
     cells = [
         (stats["contributions"], "contributions", "#ffd98f"),
         (stats["commits"], "public commits", "#5eead4"),
@@ -91,8 +103,9 @@ def billboard(stats, active_days, best, current):
         (best, "best streak", "#ff9a76"),
         (current, "current streak", "#a5e07a"),
     ]
-    x0, y0, width, height = 14, 388, 328, 114
+    x0, y0, width, height = 0, 0, 328, 114
     out = [
+        f'<g transform="translate(22 {H - 22 - 114 * 1.36:g}) scale(1.36)">'
         f'<rect x="{x0}" y="{y0}" width="{width}" height="{height}" rx="8" fill="#0a0f17" fill-opacity=".92" stroke="#3a4656"/>'
         f'<path d="M{x0 + width / 3:g} {y0 + 12}v{height - 24}M{x0 + width * 2 / 3:g} {y0 + 12}v{height - 24}M{x0 + 14} {y0 + height / 2}h{width - 28}" stroke="#232d3a"/>'
     ]
@@ -105,7 +118,7 @@ def billboard(stats, active_days, best, current):
             f'{star}<text x="{x + 24 if star else x:g}" y="{y:g}" class="v" fill="{color}">{value:,}</text>'
             f'<text x="{x:g}" y="{y + 16:g}" class="l">{label}</text>'
         )
-    return "".join(out)
+    return "".join(out) + "</g>"
 
 
 def style_snake(svg):
@@ -201,7 +214,7 @@ def quiet(x, y, rng):
             for dx, dy in ((0, -2), (-8, 2), (7, 3))
         )
         return flat(x, y + 8, 16, "#27453c") + trees
-    if kind < 0.42:  # car park
+    if kind < 0.34:  # car park
         return "".join(
             f'<g transform="translate({x + dx:g} {y + dy:g})">{car(rng.choice(CARS))}</g>'
             for dx, dy in ((2, -3), (-7, 2))[: rng.randint(1, 2)]
@@ -215,87 +228,202 @@ def quiet(x, y, rng):
 
 
 def skyline(rng):
-    """Distant buildings behind the city."""
+    """Distant buildings on the far bank."""
     out, x = [], 0
     while x < W:
-        width = min(rng.randint(22, 48), W - x)
-        top = rng.randint(250, 360)
-        out.append(f'<path d="M{x} {H}V{top}h{width}V{H}z" fill="{rng.choice(["#18222f", "#1b2735", "#16202c"])}"/>')
-        for _ in range(7):
-            wx, wy = x + rng.randint(4, max(4, width - 7)), rng.randint(top + 8, H - 30)
+        width = min(rng.randint(26, 58), W - x)
+        top = rng.randint(HORIZON - 190, HORIZON - 50)
+        out.append(f'<path d="M{x} {HORIZON}V{top}h{width}V{HORIZON}z" fill="{rng.choice(["#18222f", "#1b2735", "#16202c"])}"/>')
+        for _ in range(6):
+            wx, wy = x + rng.randint(4, max(4, width - 7)), rng.randint(top + 8, HORIZON - 10)
             out.append(f'<path d="M{wx} {wy}h3v4h-3z" fill="#c9a56b" opacity=".45"/>')
         x += width
     return "".join(out)
 
 
-def traffic(lanes, rng):
-    """Vehicles on lanes of (row, heading down right?, drawing). Later buildings hide them."""
+def at(a, b, z=0):
+    """Screen position: a runs along the weeks, b towards the river, z up."""
+    return round(OX + (a - b) * TX, 2), round(OY + (a + b) * TY - z, 2)
+
+
+def traffic(lanes, rng, seconds=46):
+    """Vehicles along the week axis, on lanes of (b, heading down right?, drawing)."""
     out = []
-    for i, (row, forward, what) in enumerate(lanes):
-        seconds = rng.randint(30, 44) if row < 7 else 36
-        delay = rng.randint(0, seconds) if row < 7 else i * 12 + 3
+    for i, (b, forward, what) in enumerate(lanes):
+        x, y = at(0, b)
+        delay = (i * seconds * 0.38 + rng.randint(0, 5)) % seconds
         out.append(
-            f'<g transform="translate({OX - row * TX:g} {OY + row * TY:g})"><g class="c{"" if forward else " r"}" '
-            f'style="animation-duration:{seconds}s;animation-delay:-{delay}s">{what}</g></g>'
+            f'<g transform="translate({x:g} {y:g})"><g class="c{"" if forward else " r"}" '
+            f'style="animation-duration:{seconds}s;animation-delay:-{delay:.1f}s">{what}</g></g>'
         )
     return "".join(out)
 
 
-def drive(weeks):
-    """CSS that moves the traffic from one end of the city to the other."""
-    dx, dy = weeks * TX, weeks * TY
+def crossing(a, b, rng):
+    """A car and a motorbike going down and up a month boulevard."""
+    out = ""
+    for offset, back, what in ((0.36, "", car(rng.choice(CARS[:4]))), (0.64, " r", swarm(2, rng, False))):
+        x, y = at(a + ROAD * offset, b)
+        seconds = rng.randint(13, 22)
+        out += f'<g transform="translate({x:g} {y:g}) scale(-1 1)"><g class="e{back}" style="animation-duration:{seconds}s;animation-delay:-{rng.randint(0, seconds)}s">{what}</g></g>'
+    return out
+
+
+def motion():
+    """CSS that moves the traffic from one end of a road to the other."""
+    far = LENGTH + 10
     return (
-        f"<style>.c{{animation:c linear infinite}}.r{{animation-direction:reverse}}@keyframes c{{from{{transform:translate(16px,8px)}}4%,96%{{opacity:1}}"
-        f"from,to{{opacity:0}}to{{transform:translate({dx - 16}px,{dy - 8}px)}}}}</style>"
+        "<style>.c{animation:c linear infinite}.m .c{animation-name:m}.e{animation:e linear infinite}.r{animation-direction:reverse}.q{animation:q 6s ease-in-out infinite}"
+        "@keyframes q{50%{opacity:.12;transform:translateX(5px)}}"
+        f"@keyframes c{{from{{transform:translate(16px,8px)}}3%,97%{{opacity:1}}from,to{{opacity:0}}to{{transform:translate({far * TX}px,{far * TY}px)}}}}"
+        f"@keyframes m{{from{{transform:translate(16px,8px)}}3%,97%{{opacity:1}}from,to{{opacity:0}}to{{transform:translate({(LENGTH - 1.5) * TX:g}px,{(LENGTH - 1.5) * TY:g}px)}}}}"
+        f"@keyframes e{{from{{transform:translate(8px,4px)}}8%,92%{{opacity:1}}from,to{{opacity:0}}to{{transform:translate({6.7 * TX:g}px,{6.7 * TY:g}px)}}}}</style>"
     )
 
 
-def draw(levels, stats):
-    last = max(week for week, _ in levels)
-    first = max(0, last - WEEKS + 1)
-    n = last - first + 1
+def last_day(levels, today):
+    """Date of the newest cell: the latest day, up to today, on that weekday (0 is Sunday)."""
+    _, weekday = max(levels)
+    return today - datetime.timedelta(days=(today.isoweekday() - weekday) % 7)
+
+
+def plan(levels, today):
+    """Split the calendar in two halves. Each is a list of (first day of the month's first week, weeks)."""
+    newest_week, weekday = max(levels)
+    sunday = last_day(levels, today) - datetime.timedelta(days=weekday)
+    months = []
+    for week in range(min(w for w, _ in levels), newest_week + 1):
+        day = sunday - datetime.timedelta(weeks=newest_week - week)
+        if not months or months[-1][0].month != day.month:
+            months.append((day, []))
+        months[-1][1].append(week)
+    if len(months) > 1 and len(months[0][1]) == 1:  # a single old week does not need its own boulevard
+        (_, weeks), (day, more) = months[:2]
+        months[:2] = [(day, weeks + more)]
+
+    def size(half):
+        return sum(len(weeks) + ROAD for _, weeks in half)
+
+    cut = min(range(len(months)), key=lambda i: max(size(months[:i]), size(months[i:])))
+    return months[:cut], months[cut:]
+
+
+def month_sign(a, b, text):
+    """Blue street sign, like the ones in Saigon."""
+    x, y = at(a, b)
+    return (
+        f'<path d="M{x:g} {y:g}v-22" stroke="#aab4bf" stroke-width="1.600"/><rect x="{x - 19:g}" y="{y - 40:g}" width="38" height="19" rx="3" fill="#1d5fae" stroke="#e8f0f8" stroke-width="1.400"/>'
+        f'<text x="{x:g}" y="{y - 25.6:g}" font-size="13" class="t" fill="#fff">{text}</text>'
+    )
+
+
+def district(half, b, levels, sunday_of, rng):
+    """Draw one half year. Returns ground, moving cars, things to sort by depth, and month signs."""
+    ground, cars, things, signs = [], [], [], []
+    a = 0
+    side = TX - CURB
+    for day, weeks in half:
+        road, trees = month_road(at, a, b, ROAD, 7)
+        ground.append(road)
+        things += trees
+        cars.append(crossing(a, b, rng))
+        signs.append((a + ROAD / 2, day.strftime("%b")))
+        a += ROAD
+        run = 0
+        for i, week in enumerate(weeks):
+            first = sunday_of(week)
+            if not any(levels.get((week, d), 0) for d in range(7)):
+                run += 1
+                if i + 1 < len(weeks) and not any(levels.get((weeks[i + 1], d), 0) for d in range(7)):
+                    continue
+                lawn, plants = park(at, a, b, run, 7, day.month % 5, random.Random(day.toordinal()))
+                ground.append(lawn)
+                things += plants
+                a += run
+                run = 0
+                continue
+            for d in range(7):
+                x, y = at(a + 0.5, b + d + 0.5)
+                plot = random.Random(first.toordinal() + d)
+                level = levels.get((week, d), 0)
+                ground.append(flat(x, y + side / 2, side, "#4d5663" if level else plot.choice(["#3d4551", "#414a56", "#39414c"])))
+                things.append((a + b + d + 1, building(level, x, y + side / 2 - 1, plot) if level else quiet(x, y, plot)))
+            a += 1
+    if LENGTH - a > 0.4:  # room that is left for the next weeks
+        lawn, plants = park(at, a, b, LENGTH - a, 7, 4, random.Random(5))
+        ground.append(lawn)
+        things += plants
+    return "".join(ground), "".join(cars), things, signs
+
+
+def stack(things):
+    """Far things first, so that near ones cover them."""
+    return "".join(drawing for _, drawing in sorted(things, key=lambda thing: thing[0]))
+
+
+def draw(levels, stats, today):
     rng = random.Random(7)
     stars = "".join(
-        f'<circle cx="{rng.randint(10, W - 10)}" cy="{rng.randint(10, 200)}" r="{rng.choice([0.7, 1])}" fill="#dfe7f0" opacity=".55"/>'
-        for _ in range(26)
+        f'<circle cx="{rng.randint(10, W - 10)}" cy="{rng.randint(10, 260)}" r="{rng.choice([0.9, 1.3])}" fill="#dfe7f0" opacity=".55"/>'
+        for _ in range(46)
     )
-    right, front = (OX + n * TX, OY + n * TY), (OX + (n - DEPTH) * TX, OY + (n + DEPTH) * TY)
-    left, deep = (OX - DEPTH * TX, OY + DEPTH * TY), 14
+    newest_week, weekday = max(levels)
+    newest_sunday = last_day(levels, today) - datetime.timedelta(days=weekday)
+    older, latest = plan(levels, today)
+    halves = [
+        district(half, b, levels, lambda week: newest_sunday - datetime.timedelta(weeks=newest_week - week), rng)
+        for half, b in ((older, 0), (latest, FRONT))
+    ]
+    corner, right, near, left = at(0, 0), at(LENGTH, 0), at(LENGTH, SHORE), at(0, SHORE)
     base = (
-        poly([left, front, (front[0], front[1] + deep), (left[0], left[1] + deep)], "#141a23")
-        + poly([right, front, (front[0], front[1] + deep), (right[0], right[1] + deep)], "#1c2430")
-        + poly([(OX, OY), right, front, left], "#262d38")
+        poly([left, near, (near[0], near[1] + WALL), (left[0], left[1] + WALL)], "#3d4652")
+        + poly([right, near, (near[0], near[1] + WALL), (right[0], right[1] + WALL)], "#2b333e")
+        + poly([corner, right, near, left], "#262d38")
     )
+    # grand boulevard: two roads and a green strip, then over the bridge
+    mid = 7 + AVENUE / 2
+    avenue = area(at, 0, 7.05, LENGTH, FRONT - 0.05, "#303946") + area(at, 0, mid - 0.2, LENGTH, mid + 0.2, "#35594a")
+    for b in (7.5, FRONT - 0.5):
+        (x1, y1), (x2, y2) = at(0, b), at(LENGTH, b)
+        avenue += f'<path d="M{x1:g} {y1:g}L{x2:g} {y2:g}" stroke="#c9b878" stroke-dasharray="7 6" opacity=".45"/>'
+    median = [small_tree(at, 0.6 + i * 1.3, mid, 0.95) if i % 3 else lamp(at, 0.6 + i * 1.3, mid) for i in range(int(LENGTH / 1.3))]
+    bridge_road, bridge_top = bridge(at, LENGTH, 7.1, FRONT - 0.1, 11)
+    far_side = traffic([(7.3, False, swarm(5, rng, False)), (7.3, False, car("#e0a63a")), (7.7, False, car("#d9dee5"))], rng)
+    near_side = traffic([(mid + 0.35, True, swarm(6, rng)), (mid + 0.35, True, bus()), (mid + 0.7, True, car("#c94b4b"))], rng)
+    # Saigon street and the riverside road
+    (x1, y1), (x2, y2) = at(0, STREET + 0.52), at(LENGTH, STREET + 0.52)
+    lane = f'<path d="M{x1:g} {y1:g}L{x2:g} {y2:g}" stroke="#c9b878" stroke-dasharray="7 6" opacity=".55"/>'
+    pavement = area(at, 0, STREET + 1.02, LENGTH, PAVEMENT, "#525a66")
+    shops, signs = street(LENGTH, lambda w: (OX + (w - STREET - 0.9) * TX, OY + (w + STREET + 2.9) * TY - 4), rng)
+    lines = power_lines(LENGTH, lambda w: at(w + 0.06, PAVEMENT))
+
+    def local(lanes):
+        """Traffic that stays on the land instead of crossing the bridge."""
+        return f'<g class="m">{traffic(lanes, rng, 52)}</g>'
+
+    back_lane = local([(STREET + 0.3, False, swarm(6, rng, False)), (STREET + 0.75, True, swarm(6, rng)), (STREET + 0.75, True, car("#4b7fc9"))])
+    front_road = local(
+        [(PAVEMENT + 0.28, False, swarm(6, rng, False)), (PAVEMENT + 0.28, False, swarm(4, rng, False)), (PAVEMENT + 0.28, False, car("#4b7fc9"))]
+        + [(PAVEMENT + 0.66, True, swarm(8, rng)), (PAVEMENT + 0.66, True, bus()), (PAVEMENT + 0.66, True, swarm(5, rng))]
+    )
+    boats = traffic([(SHORE + 2.2, True, water_bus())], rng, 75) + traffic([(SHORE + 3.6, False, sampan()), (SHORE + 1.3, False, sampan())], rng, 130)
+    back_months = "".join(month_sign(a, 0.05, text) for a, text in halves[0][3])
+    front_months = "".join(month_sign(a, SHORE - 0.12, text) for a, text in halves[1][3])
     best, current = streaks(levels)
-    mark = f"M{OX - 7.52 * TX:g} {OY + 7.52 * TY:g}l{n * TX} {n * TY}"
-    boulevard = f'<path d="{mark}" stroke="#c9b878" stroke-dasharray="7 6" opacity=".55"/>'
-    pavement = poly([(OX + (a - b) * TX, OY + (a + b) * TY) for a, b in ((0, 8.02), (n, 8.02), (n, PAVEMENT), (0, PAVEMENT))], "#525a66")
-    back = [(row, True, car(rng.choice(CARS[:4])) if row % 2 else swarm(3, rng)) for row in range(1, 7)]
-    back += [(7.3, False, swarm(6, rng, False)), (7.3, False, car("#e0a63a")), (7.75, True, swarm(6, rng)), (7.75, True, bus())]
-    front_road = [(9.38, False, swarm(6, rng, False)), (9.38, False, swarm(4, rng, False)), (9.38, False, car("#4b7fc9"))]
-    front_road += [(9.78, True, swarm(8, rng)), (9.78, True, bus()), (9.78, True, swarm(5, rng))]
-    shops, signs = street(n, lambda w: (OX + (w - 7.9) * TX, OY + (w + 9.9) * TY - 4), rng)
-    lots, blocks = [], []
-    half = TX - CURB
-    for week, day in sorted(((w, d) for w in range(first, last + 1) for d in range(7)), key=lambda p: (sum(p), p)):
-        w = week - first
-        x, y = OX + (w - day) * TX, OY + (w + day + 1) * TY  # center of the block
-        plot = random.Random(week * 7 + day)
-        level = levels.get((week, day), 0)
-        lots.append(flat(x, y + half / 2, half, "#4d5663" if level else plot.choice(["#3d4551", "#414a56", "#39414c"])))
-        blocks.append(building(level, x, y + half / 2 - 1, plot) if level else quiet(x, y, plot))
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Contribution city">
 <style>.v{{font:700 24px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}}.l{{font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;fill:#9fb0c3}}.t{{font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:800;text-anchor:middle}}.f{{animation:f 60s linear infinite}}.p{{animation:p 2.6s ease-in-out infinite}}@keyframes p{{50%{{transform:translateY(-4px)}}}}.z{{font-family:monospace;animation:z 4s infinite}}@keyframes f{{to{{transform:rotate(360deg)}}}}@keyframes z{{0%{{opacity:0;transform:translate(0,0)}}40%{{opacity:1}}to{{opacity:0;transform:translate(-6px,-12px)}}}}.w{{animation:w 11s infinite}}.b{{animation:b 2.4s infinite}}.n{{animation:n 7s infinite}}@keyframes w{{0%,88%,to{{opacity:1}}93%{{opacity:.2}}}}@keyframes b{{50%{{opacity:.15}}}}@keyframes n{{0%,90%,94%,to{{opacity:1}}92%,96%{{opacity:.35}}}}</style>
-<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="{SKY}"/><stop offset=".6" stop-color="#1a2636"/><stop offset="1" stop-color="#3a3d45"/></linearGradient><clipPath id="r"><rect width="{W}" height="{H}" rx="12"/></clipPath></defs>
+<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="{SKY}"/><stop offset=".35" stop-color="#1a2636"/><stop offset=".52" stop-color="#3a3d45"/></linearGradient><linearGradient id="h" x2="0" y2="1"><stop stop-color="#21384d"/><stop offset=".5" stop-color="#15293d"/><stop offset="1" stop-color="#0e1c2c"/></linearGradient><clipPath id="r"><rect width="{W}" height="{H}" rx="16"/></clipPath></defs>
 <g clip-path="url(#r)"><rect width="{W}" height="{H}" fill="url(#g)"/>
-{stars}<circle cx="756" cy="52" r="16" fill="#e6e3d6"/>
-{skyline(rng)}{rewards(best, 410)}
-{base}{"".join(lots)}{boulevard}{pavement}
-{drive(n)}{traffic(back, rng)}
-{"".join(blocks)}
-{shops}
-{power_lines(n, lambda w: (OX + (w - PAVEMENT + 0.06) * TX, OY + (w + PAVEMENT) * TY))}{signs}
-{traffic(front_road, rng)}
+{stars}<circle cx="150" cy="96" r="24" fill="#e6e3d6"/>
+{skyline(rng)}{rewards(best, HORIZON)}
+{water(W, HORIZON, H, rng)}{motion()}
+{reflections(at, LENGTH, SHORE, WALL, rng)}
+{base}{halves[0][0]}{avenue}{halves[1][0]}{lane}{pavement}{bridge_road}
+{halves[0][1]}{stack(halves[0][2])}
+{far_side}{stack(median)}{near_side}{bridge_top}
+{halves[1][1]}{back_lane}{stack(halves[1][2])}
+{shops}{lines}{front_road}{quay(at, LENGTH, QUAY, SHORE, WALL)}{pier(at, 15, SHORE, WALL)}
+{boats}{back_months}{front_months}{signs}
 {billboard(stats, sum(level > 0 for level in levels.values()), best, current)}
 </g></svg>
 """
@@ -309,6 +437,6 @@ if __name__ == "__main__":
         json.dump(stats, f, indent=2)
         f.write("\n")
     with open(CITY, "w", encoding="utf-8") as f:
-        f.write(draw(read_levels(snake), stats))
+        f.write(draw(read_levels(snake), stats, datetime.date.today()))
     with open(SNAKE, "w", encoding="utf-8") as f:
         f.write(style_snake(snake))
