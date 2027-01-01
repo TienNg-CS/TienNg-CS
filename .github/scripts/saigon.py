@@ -147,38 +147,53 @@ def art(name):
         return re.search(r"<svg[^>]*>(.*)</svg>", f.read(), re.S)[1]
 
 
-def home(x, y):
-    """The owner's home: a big window into the room from the banner, and the cat on the roof."""
-    left, right, height = 40, 18, 54
-    wood, trim, frame = "#7a5238", "#e9dcc3", "#2c2d33"
-    out = block(x, y, left, right, height, ("#b9a68c", "#85745f"), "#5d5148")
-    for level in (14, height - 3):
-        out += panel(x, y - level, -1, left, 2.5, trim) + panel(x, y - level, 1, right, 2.5, "#b5a382")
-    # ground floor: door, lamp, shop-style window with plants
-    out += panel(x - 4, y - 1.5, -1, 6, 11, wood) + panel(x - 5, y - 5.5, -1, 4, 5, "#ffd48a")
-    out += panel(x - 14, y - 9.5, -1, 20, 7.5, frame) + panel(x - 15, y - 9.8, -1, 8.5, 6, "#ffc266") + panel(x - 24.5, y - 14.5, -1, 8.5, 6, "#ffd48a")
-    out += "".join(f'<circle cx="{x - 15 - i * 3:g}" cy="{y - 9.5 - i * 1.5:g}" r="1.700" fill="{"#5f8a4e" if i % 2 else "#47703f"}"/>' for i in range(7))
-    for dx, up, lit in ((3, 4, True), (10.5, 4, False), (3, 24, False), (10.5, 24, True)):
-        tall = 7 if up == 4 else 14
-        out += panel(x + dx - 0.7, y - up - dx / 2 + 0.7, 1, 5.4, tall + 1.4, frame)
-        out += panel(x + dx, y - up - dx / 2, 1, 4, tall, "#ffc266" if lit else "#26303c")
-    # the room: 94 x 86 pixels shown 36 units wide
-    scale = 36 / 94
-    tall = 86 * scale
-    out += on_left_wall(
-        x - 38,
-        y - 19 - 17.5,
-        f'<path d="M-1 1V{-tall - 1:g}H37V1z" fill="{frame}"/><g transform="translate(0 {-tall:g}) scale({scale:.4f})">{art("room.svg")}</g>',
-    )
+def home(x, y, signs):
+    """The owner's home: a warm little house with a neon name sign, a map pin and the cat on the roof."""
+    left, right, height = 38, 20, 50
+    wood, trim, frame = "#7a4a33", "#f3e3c6", "#4a3329"
+    out = block(x, y, left, right, height, ("#c96f4f", "#8c4a38"), "#5b4640")
+    for level in (15, height - 3):
+        out += panel(x, y - level, -1, left, 2.5, trim) + panel(x, y - level, 1, right, 2.5, "#bfa98a")
+
+    def lit(dx, up, width, tall, side=-1):
+        """A glowing window with a frame and a cross bar."""
+        wx, wy = x + side * dx, y - up - dx / 2
+        return (
+            panel(wx - side, wy + 1.5, side, width + 2, tall + 2, frame)
+            + panel(wx, wy, side, width, tall, "#ffd48a" if side < 0 else "#ffbf63")
+            + panel(wx + side * (width / 2 - 0.4), wy - width / 4 + 0.2, side, 0.8, tall, frame)
+        )
+
+    # ground floor: door with steps, wide window, potted plants
+    out += panel(x - 5, y - 2.5, -1, 8, 12, frame) + panel(x - 6, y - 3, -1, 6, 11, wood) + panel(x - 7, y - 8.5, -1, 4, 4, "#ffd48a")
+    out += lit(18, 4, 15, 7)
+    out += "".join(f'<circle cx="{x - 17 - i * 2.8:g}" cy="{y - 11.5 - i * 1.4:g}" r="1.700" fill="{c}"/>' for i, c in enumerate(["#4f8a52", "#ff9aa8", "#4f8a52", "#ffd15c", "#4f8a52", "#ff9aa8", "#4f8a52"]))
+    # upper floor and side
+    out += lit(4, 34, 8, 10) + lit(15.5, 34, 8, 10) + lit(27, 34, 8, 10)
+    out += lit(4, 4, 5, 8, 1) + lit(12, 4, 5, 8, 1) + lit(4, 26, 5, 12, 1) + lit(12, 26, 5, 12, 1)
     top = y - height
-    lights = "".join(
-        f'<circle cx="{x - left + i * 4:g}" cy="{top - left / 2 + 1.5 + i * 2 + (i % 2):g}" r="1.100" fill="{"#ffe9b8" if i % 2 else "#ffcf7a"}"/>' for i in range(11)
+    out += "".join(
+        f'<circle cx="{x - left + i * 3.8:g}" cy="{top - left / 2 + 2 + i * 1.9 + (i % 2):g}" r="1.100" fill="{"#ffe9b8" if i % 2 else "#ffcf7a"}"/>' for i in range(11)
     )
-    cat = (
-        f'<g transform="translate({x - 23:g} {top - 24:g}) scale(.42)">{art("cat.svg")}</g>'
-        f'<text class="z" x="{x - 22:g}" y="{top - 24:g}" font-size="8" fill="#e6edf5">z</text>'
+    out += f'<g transform="translate({x - 31:g} {top - 21:g}) scale(.42)">{art("cat.svg")}</g><text class="z" x="{x - 30:g}" y="{top - 21:g}" font-size="8" fill="#e6edf5">z</text>'
+    # map pin floating over the roof, with its shadow
+    out += f'<ellipse cx="{x + 4:g}" cy="{top - 9:g}" rx="5" ry="2.500" fill="#1a1210" opacity=".5"/>'
+    pin = (
+        f'<g transform="translate({x + 4:g} {top - 12:g})"><g class="p"><path d="M0 0C-3-7-9-10-9-17A9 9 0 0 1 9-17C9-10 3-7 0 0z" fill="#ff5d5d" stroke="#fff3df" stroke-width="1.200"/>'
+        '<path d="M-5.500-17L0-22.500L5.500-17H4V-12.500H-4V-17z" fill="#fff3df"/><path d="M-1.200-12.500v-3h2.400v3z" fill="#ff5d5d"/></g></g>'
     )
-    return out + lights + cat
+    # neon sign across the front, drawn above the cables
+    wide, tall = 41, 13
+    signs.append(
+        on_left_wall(
+            x - 39.5,
+            y - 18.5 - 19.75 + 1,
+            f'<path d="M0 0V{-tall}H{wide}V0z" fill="#1a1016"/><path d="M1.300-1.300V{1.3 - tall}H{wide - 1.3}V-1.300z" fill="none" stroke="#ff7a9c" stroke-width=".9" style="filter:drop-shadow(0 0 1.500px #ff7a9c)"/>'
+            f'<text x="{wide / 2}" y="-3.300" font-size="9" textLength="{wide - 7}" lengthAdjust="spacingAndGlyphs" class="t" fill="#ffd98f" style="filter:drop-shadow(0 0 1.500px #ffb13d)">MEIN HAUS</text>',
+        )
+        + pin
+    )
+    return out
 
 
 def project(x, y, name, color):
@@ -203,7 +218,7 @@ def street(n, at, rng):
                 out.append(project(x, y, *waiting.pop(0)))
                 continue
         if kind == "H":
-            out.append(home(x, y))
+            out.append(home(x, y, signs))
         elif kind == "t":
             out.append(houses(x, y, rng))
         elif kind == "b":
