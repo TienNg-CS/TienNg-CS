@@ -1,8 +1,6 @@
 <div align="center">
 
-<!-- WINDOW-GIF-START -->
-<img src="./assets/pixel-cozy-night.gif" width="100%" alt="TienNg-CS Cozy Pixel Workspace" />
-<!-- WINDOW-GIF-END -->
+<img src="https://tienng-cs.vercel.app/api/scene" width="100%" alt="TienNg-CS Cozy Pixel Workspace" />
 
 <br />
 
@@ -15,9 +13,10 @@
 </a>
 <!-- TYPING-SVG-END -->
 
-<!-- WEATHER-HUD-START -->
-`🌙 NIGHT  |  28°C · Partly Cloudy  |  Ho Chi Minh City  |  Updated 01/01 21:39 ICT`
-<!-- WEATHER-HUD-END -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://tienng-cs.vercel.app/api/hud?theme=dark" />
+  <img src="https://tienng-cs.vercel.app/api/hud?theme=light" alt="Live time and weather in Ho Chi Minh City" />
+</picture>
 
 </div>
 

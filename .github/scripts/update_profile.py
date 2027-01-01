@@ -1,4 +1,7 @@
-"""Sync README.md with the current time and weather in Ho Chi Minh City."""
+"""Match the README colors to the current time and weather in Ho Chi Minh City.
+
+The pixel scene and the status line are live images served by api/ on Vercel.
+"""
 import json
 import re
 import urllib.request
@@ -7,46 +10,43 @@ from datetime import datetime, timedelta, timezone
 ICT = timezone(timedelta(hours=7))
 WEATHER_URL = "https://wttr.in/Ho+Chi+Minh?format=j1"
 
-# scene: (gif, typing color dark/light, 3D city dark/light, snake)
+# scene: (typing color dark/light, 3D city dark/light, snake)
 SCENES = {
-    "storm": ("storm", "C084FC", "7E22CE", "night-view", "season", "night"),
-    "rain": ("rain", "7DD3FC", "0369A1", "night-green", "gitblock", "rain"),
-    "morning": ("morning", "38BDF8", "0369A1", "night-green", "south-season", "morning"),
-    "cloudy": ("cloudy", "CBD5E1", "475569", "night-view", "south-season", "rain"),
-    "sunset": ("sunset", "FB923C", "C2410C", "night-rainbow", "south-season", "sunset"),
-    "night": ("night", "FBBF24", "B45309", "night-view", "season", "night"),
+    "storm": ("C084FC", "7E22CE", "night-view", "season", "night"),
+    "rain": ("7DD3FC", "0369A1", "night-green", "gitblock", "rain"),
+    "morning": ("38BDF8", "0369A1", "night-green", "south-season", "morning"),
+    "cloudy": ("CBD5E1", "475569", "night-view", "south-season", "rain"),
+    "sunset": ("FB923C", "C2410C", "night-rainbow", "south-season", "sunset"),
+    "night": ("FBBF24", "B45309", "night-view", "season", "night"),
 }
 
 
 def fetch_weather():
-    """Return (temperature, description), or None when the service is unavailable."""
+    """Return the weather description, or "" when the service is unavailable."""
     try:
         req = urllib.request.Request(WEATHER_URL, headers={"User-Agent": "curl/8.0"})
         with urllib.request.urlopen(req, timeout=10) as res:
             cur = json.load(res)["current_condition"][0]
-        return cur["temp_C"], cur["weatherDesc"][0]["value"].strip()
+        return cur["weatherDesc"][0]["value"]
     except Exception as err:
         print(f"::warning::Weather unavailable, using time of day only: {err}")
-        return None
+        return ""
 
 
 def pick_scene(hour, desc):
-    """Return (scene, HUD label). desc is None when the weather is unknown."""
-    d = (desc or "").lower()
+    d = desc.lower()
     if any(k in d for k in ("thunder", "storm")):
-        return "storm", "⛈ STORM"
+        return "storm"
     if any(k in d for k in ("rain", "shower", "drizzle")):
-        return "rain", "🌧 RAINY"
+        return "rain"
     if 16 <= hour < 20:
-        return "sunset", "🌆 SUNSET"
+        return "sunset"
     if not 5 <= hour < 16:
-        return "night", "🌙 NIGHT"
+        return "night"
     grey = ("cloudy", "overcast", "mist", "fog", "haze", "smog", "smok")
     if "partly" not in d and any(k in d for k in grey):
-        return "cloudy", "☁ CLOUDY"
-    if hour < 12:
-        return "morning", "☀ MORNING"
-    return "morning", "☀ SUNNY" if desc else "☀ AFTERNOON"
+        return "cloudy"
+    return "morning"
 
 
 def picture(dark, light, attrs):
@@ -75,23 +75,13 @@ def replace_section(readme, name, body):
     return new
 
 
-def render(readme, now, weather):
-    temp, desc = weather or (None, None)
-    scene, label = pick_scene(now.hour, desc)
-    gif, type_dark, type_light, city_dark, city_light, snake = SCENES[scene]
-
-    hud = [label]
-    if weather:
-        hud.append(f"{temp}°C · {desc}")
-    hud += ["Ho Chi Minh City", f"Updated {now:%d/%m %H:%M} ICT"]
-
+def render(readme, now, desc):
+    type_dark, type_light, city_dark, city_light, snake = SCENES[pick_scene(now.hour, desc)]
     typing = picture(typing_url(type_dark), typing_url(type_light), 'alt="Typing SVG"')
     city = "./profile-3d-contrib/profile-{}.svg"
     snakes = "./assets/snake/{}-{}.svg"
     sections = {
-        "WINDOW-GIF": f'<img src="./assets/pixel-cozy-{gif}.gif" width="100%" alt="TienNg-CS Cozy Pixel Workspace" />',
         "TYPING-SVG": f'<a href="https://git.io/typing-svg">\n{typing}\n</a>',
-        "WEATHER-HUD": f"`{'  |  '.join(hud)}`",
         "CITY-3D": picture(city.format(city_dark), city.format(city_light), 'width="100%" alt="3D Contribution City"'),
         "SNAKE-SVG": picture(snakes.format(snake, "dark"), snakes.format(snake, "light"), 'width="100%" alt="contribution snake"'),
     }
