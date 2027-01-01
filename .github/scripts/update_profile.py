@@ -10,14 +10,16 @@ from datetime import datetime, timedelta, timezone
 ICT = timezone(timedelta(hours=7))
 WEATHER_URL = "https://wttr.in/Ho+Chi+Minh?format=j1"
 
-# scene: (typing color dark/light, 3D city dark/light, snake)
+# scene: (typing color, 3D city, snake)
+# One version for every viewer: <picture> follows the device setting, not the theme
+# chosen on GitHub. The typing colors are readable on both dark and light pages.
 SCENES = {
-    "storm": ("C084FC", "7E22CE", "night-view", "season", "night"),
-    "rain": ("7DD3FC", "0369A1", "night-green", "gitblock", "rain"),
-    "morning": ("38BDF8", "0369A1", "night-green", "south-season", "morning"),
-    "cloudy": ("CBD5E1", "475569", "night-view", "south-season", "rain"),
-    "sunset": ("FB923C", "C2410C", "night-rainbow", "south-season", "sunset"),
-    "night": ("FBBF24", "B45309", "night-view", "season", "night"),
+    "storm": ("A855F7", "night-view", "night"),
+    "rain": ("0284C7", "night-green", "rain"),
+    "morning": ("0284C7", "night-green", "morning"),
+    "cloudy": ("64748B", "night-view", "rain"),
+    "sunset": ("EA580C", "night-rainbow", "sunset"),
+    "night": ("D97706", "night-view", "night"),
 }
 
 
@@ -49,15 +51,6 @@ def pick_scene(hour, desc):
     return "morning"
 
 
-def picture(dark, light, attrs):
-    return (
-        "<picture>\n"
-        f'  <source media="(prefers-color-scheme: dark)" srcset="{dark}" />\n'
-        f'  <img src="{light}" {attrs} />\n'
-        "</picture>"
-    )
-
-
 def typing_url(color):
     return (
         "https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20"
@@ -76,14 +69,11 @@ def replace_section(readme, name, body):
 
 
 def render(readme, now, desc):
-    type_dark, type_light, city_dark, city_light, snake = SCENES[pick_scene(now.hour, desc)]
-    typing = picture(typing_url(type_dark), typing_url(type_light), 'alt="Typing SVG"')
-    city = "./profile-3d-contrib/profile-{}.svg"
-    snakes = "./assets/snake/{}-{}.svg"
+    color, city, snake = SCENES[pick_scene(now.hour, desc)]
     sections = {
-        "TYPING-SVG": f'<a href="https://git.io/typing-svg">\n{typing}\n</a>',
-        "CITY-3D": picture(city.format(city_dark), city.format(city_light), 'width="100%" alt="3D Contribution City"'),
-        "SNAKE-SVG": picture(snakes.format(snake, "dark"), snakes.format(snake, "light"), 'width="100%" alt="contribution snake"'),
+        "TYPING-SVG": f'<a href="https://git.io/typing-svg">\n  <img src="{typing_url(color)}" alt="Typing SVG" />\n</a>',
+        "CITY-3D": f'<img src="./profile-3d-contrib/profile-{city}.svg" width="100%" alt="3D Contribution City" />',
+        "SNAKE-SVG": f'<img src="./assets/snake/{snake}-dark.svg" width="100%" alt="contribution snake" />',
     }
     for name, body in sections.items():
         readme = replace_section(readme, name, body)

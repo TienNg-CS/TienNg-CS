@@ -1,12 +1,11 @@
-// GET /api/hud?theme=dark|light -> SVG status line whose clock keeps ticking
+// GET /api/hud -> SVG status line whose clock keeps ticking
 import { describe, getWeather, NO_CACHE, pickScene, secondsToday } from "./_scene.mjs";
 
 const CHAR = 8; // width of one character; textLength keeps it the same in every font
 const PAD = 12;
-const THEMES = {
-  dark: { bg: "#656c7633", fg: "#f0f6fc" },
-  light: { bg: "#818b981f", fg: "#1f2328" },
-};
+// Solid background, so the text stays readable on any GitHub theme
+const BG = "#1f242c";
+const FG = "#f0f6fc";
 
 // One clock digit. Every value is stacked in place and CSS shows one at a time,
 // because scripts do not run inside images.
@@ -24,8 +23,7 @@ function digit(x, name, values, unit, now) {
 const keyframes = (name, n) =>
   `@keyframes ${name}{0%{opacity:1;animation-timing-function:step-end}${Math.floor(1e7 / n) / 1e5}%,to{opacity:0}}`;
 
-export function renderHud(now, weather, theme) {
-  const { bg, fg } = THEMES[theme];
+export function renderHud(now, weather) {
   const { icon, label } = pickScene(Math.floor(now / 3600), weather?.code);
   const body = [];
   let x = PAD;
@@ -62,16 +60,15 @@ export function renderHud(now, weather, theme) {
 
   const width = x + PAD;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="28" viewBox="0 0 ${width} 28" role="img" aria-label="Live time and weather in Ho Chi Minh City">
-<style>text{font:13px ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;fill:${fg};white-space:pre}.d{opacity:0}${keyframes("h", 24)}${keyframes("t", 6)}${keyframes("m", 10)}</style>
-<rect width="${width}" height="28" rx="6" fill="${bg}"/>
+<style>text{font:13px ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;fill:${FG};white-space:pre}.d{opacity:0}${keyframes("h", 24)}${keyframes("t", 6)}${keyframes("m", 10)}</style>
+<rect width="${width}" height="28" rx="6" fill="${BG}"/>
 ${body.join("\n")}
 </svg>`;
 }
 
-export async function GET(request) {
-  const theme = new URL(request.url).searchParams.get("theme") === "light" ? "light" : "dark";
+export async function GET() {
   const weather = await getWeather();
-  return new Response(renderHud(secondsToday(), weather, theme), {
+  return new Response(renderHud(secondsToday(), weather), {
     headers: { "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": NO_CACHE },
   });
 }
