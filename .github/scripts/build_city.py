@@ -23,20 +23,20 @@ from saigon import bus, power_lines, rewards, street, streaks, swarm
 SNAKE = "assets/snake.svg"
 CITY = "assets/city.svg"
 STATS = "assets/stats.json"  # last known numbers, used when GitHub cannot be reached
-W, H = 1344, 896
+W, H = 1380, 914
 TX, TY = 24, 12  # half width and half height of a block, streets included
 CURB = 5  # street width taken from each side of a block
-OX, OY = 482, 196  # top corner of the city
+OX, OY = 518, 196  # top corner of the city
 LENGTH = 35  # land along the week axis, enough for the longest half year with its boulevards
 ROAD = 0.85  # width of a month boulevard
 AVENUE = 2  # the grand boulevard between the two districts
 FRONT = 7 + AVENUE  # where the district by the river starts
 STREET = FRONT + 7  # where the Saigon street starts
-PAVEMENT = STREET + 2.1  # where the riverside road starts
-QUAY = STREET + 3  # where the promenade starts
+PAVEMENT = STREET + 3.6  # where the riverside road starts
+QUAY = PAVEMENT + 0.9  # where the promenade starts
 SHORE = QUAY + 0.5
 WALL = 15  # height of the quay wall
-HORIZON = 452
+HORIZON = 466
 SKY = "#0d1420"
 
 QUERY = """query($login: String!) {
@@ -312,8 +312,8 @@ def month_sign(a, b, text):
     """Blue street sign, like the ones in Saigon."""
     x, y = at(a, b)
     return (
-        f'<path d="M{x:g} {y:g}v-22" stroke="#aab4bf" stroke-width="1.600"/><rect x="{x - 19:g}" y="{y - 40:g}" width="38" height="19" rx="3" fill="#1d5fae" stroke="#e8f0f8" stroke-width="1.400"/>'
-        f'<text x="{x:g}" y="{y - 25.6:g}" font-size="13" class="t" fill="#fff">{text}</text>'
+        f'<path d="M{x:g} {y:g}v-15" stroke="#aab4bf" stroke-width="1.600"/><rect x="{x - 19:g}" y="{y - 33:g}" width="38" height="19" rx="3" fill="#1d5fae" stroke="#e8f0f8" stroke-width="1.400"/>'
+        f'<text x="{x:g}" y="{y - 18.6:g}" font-size="13" class="t" fill="#fff">{text}</text>'
     )
 
 
@@ -394,7 +394,7 @@ def draw(levels, stats, today):
     (x1, y1), (x2, y2) = at(0, STREET + 0.52), at(LENGTH, STREET + 0.52)
     lane = f'<path d="M{x1:g} {y1:g}L{x2:g} {y2:g}" stroke="#c9b878" stroke-dasharray="7 6" opacity=".55"/>'
     pavement = area(at, 0, STREET + 1.02, LENGTH, PAVEMENT, "#525a66")
-    shops, signs = street(LENGTH, lambda w: (OX + (w - STREET - 0.9) * TX, OY + (w + STREET + 2.9) * TY - 4), rng)
+    shops, signs = street(LENGTH, lambda w: (OX + (w - PAVEMENT + 1.2) * TX, OY + (w + PAVEMENT + 0.8) * TY - 4), at, PAVEMENT - 0.08, rng)
     lines = power_lines(LENGTH, lambda w: at(w + 0.06, PAVEMENT))
 
     def local(lanes):

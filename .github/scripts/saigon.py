@@ -7,6 +7,7 @@ import math
 import os
 import re
 
+from landmarks import LANDMARKS, Site
 from iso import block, box, flat, on_left_wall, panel, poly, sign
 
 # Every project gets its own shop: (name on the sign, sign color). Newest last.
@@ -14,8 +15,9 @@ PROJECTS = [("CICA", "#8ff0c4")]
 
 FACADES = [("#c9a24f", "#8f7238"), ("#6f9c8c", "#4c7064"), ("#c98a78", "#8f5f52"), ("#8fa3c2", "#62728c"), ("#cfc3a4", "#948a70"), ("#a87f9a", "#76586c")]
 SHIRTS = ["#e4574f", "#4fa3e4", "#f0c24a", "#e8e8e8", "#6fc28a", "#c98ae0"]
-# One letter per lot: t houses, c cafe, b banh mi, p pho, H home, P project, m market, g trees, . open pavement
-STREET = "tb.tH.P.ctb.P.ptgm.tcg.tb.P.tt.ptgct"
+# One letter per lot: t houses, c cafe, b banh mi, p pho, H home, P project, g trees, . open pavement.
+# Capitals listed in landmarks.py are famous places; each is followed by a _ for every further lot it takes.
+STREET = "X_btH.PD__cO___bS__PI____ptM__cR__."
 
 WHEEL_DAYS, TOWER_DAYS = 7, 30
 
@@ -130,17 +132,6 @@ def stall(x, y, text, colors, rng, signs):
     return out + stools(x - 17, y - 5, rng)
 
 
-def market(x, y):
-    """Small take on the clock tower of Ben Thanh market."""
-    wall, roof = ("#d9b566", "#a3854a"), "#a8503c"
-    arches = "".join(panel(x - 2 - i * 5.5, y - 1 - i * 2.75, -1, 3.5, 7, "#3a2d20") for i in range(3) if i != 1)
-    tower = block(x - 5, y - 6, 9, 9, 32, wall, roof)
-    clock = on_left_wall(x - 9.5, y - 33, '<circle r="3.600" fill="#fff8e4"/><path d="M0-2.400V0H1.800" fill="none" stroke="#2b2b2b" stroke-width=".8"/>')
-    gate = panel(x - 7, y - 7, -1, 5, 11, "#3a2d20")
-    cap = poly([(x - 15, y - 42.5), (x - 5, y - 37.5), (x - 5, y - 52)], "#8a3f30") + poly([(x + 5, y - 42.5), (x - 5, y - 37.5), (x - 5, y - 52)], "#b9583f")
-    return block(x, y, 20, 18, 13, wall, roof) + arches + tower + gate + clock + cap
-
-
 def art(name):
     """Pixel art taken from the banner (assets/pixel-cozy-night.gif), one unit per pixel."""
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "art", name), encoding="utf-8") as f:
@@ -179,12 +170,23 @@ def project(x, y, name, color):
     return out + sign(x - 21, y - 38, 34, 14, name, "#0d1a1c", color, ' style="filter:drop-shadow(0 0 2px)"')
 
 
-def street(n, at, rng):
-    """Return (lots, signs). Signs go on top of the cables. at(week) is the front corner of a lot."""
+def street(n, at, place, edge, rng):
+    """Return (lots, signs). Signs go on top of the cables.
+
+    at(week) is the front corner of a small lot. Landmarks use the full depth
+    of the strip: place is the city grid and edge the front of the pavement.
+    """
     waiting, out, signs = list(PROJECTS), [], []
     for week in range(n):
         kind = STREET[week % len(STREET)]
+        if kind == "_":
+            continue
+        if kind in LANDMARKS:
+            out.append(LANDMARKS[kind][0](Site(place, week, edge)))
+            continue
         x, y = at(week)
+        if kind != ".":  # trees at the back of the lot
+            out.append(tree(x - 14, y - 27) + tree(x + 6, y - 20))
         if kind == "P":
             if not waiting:
                 kind = "t"
@@ -201,8 +203,6 @@ def street(n, at, rng):
             out.append(stall(x, y, "CÀ PHÊ", ("#4f7a5a", "#5a3b28"), rng, signs))
         elif kind == "p":
             out.append(stall(x, y, "PHỞ", ("#c94b4b", "#a33a32"), rng, signs))
-        elif kind == "m":
-            out.append(market(x, y))
         elif kind == ".":
             bike = f'<g transform="translate({x - 15:g} {y - 9:g})">{motorbike(rng.choice(SHIRTS))}</g>'
             out.append(bike + person(x - 5, y - 2, rng.choice(SHIRTS)) + person(x - 1, y - 1, rng.choice(SHIRTS)))
@@ -212,16 +212,21 @@ def street(n, at, rng):
 
 
 def power_lines(n, at):
-    """Poles and a tangle of cables along the pavement."""
-    poles, wires = [], []
-    spots = [at(week) for week in range(0, n + 1, 3)]
-    for i, (x, y) in enumerate(spots):
-        poles.append(f'<path d="M{x:g} {y:g}v-27M{x - 4:g} {y - 27:g}l8 4" stroke="#7b8591" stroke-width="1.500" fill="none"/>')
-        if i:
-            px, py = spots[i - 1]
-            for lift, sag in ((27, 4), (26, 7), (24, 5)):
-                wires.append(f"M{px:g} {py - lift:g}Q{(px + x) / 2:g} {(py + y) / 2 - lift + sag:g} {x:g} {y - lift:g}")
-    return "".join(poles) + f'<path d="{"".join(wires)}" fill="none" stroke="#07090d" stroke-width=".7" opacity=".7"/>'
+    """Poles and a tangle of cables along the pavement, except in front of the landmarks."""
+    poles, wires, run = "", [], []
+    for week in range(n + 1):
+        kind = STREET[week % len(STREET)] if week < n else "_"
+        if kind != "_" and kind not in LANDMARKS:
+            run.append(week)
+            continue
+        if len(run) > 1:
+            spots = [at(w) for w in sorted({*range(run[0], run[-1] + 1, 3), run[-1] + 1})]
+            poles += "".join(f'<path d="M{x:g} {y:g}v-27M{x - 4:g} {y - 27:g}l8 4" stroke="#7b8591" stroke-width="1.500" fill="none"/>' for x, y in spots)
+            for (px, py), (x, y) in zip(spots, spots[1:]):
+                for lift, sag in ((27, 4), (26, 7), (24, 5)):
+                    wires.append(f"M{px:g} {py - lift:g}Q{(px + x) / 2:g} {(py + y) / 2 - lift + sag:g} {x:g} {y - lift:g}")
+        run = []
+    return poles + f'<path d="{"".join(wires)}" fill="none" stroke="#07090d" stroke-width=".7" opacity=".7"/>'
 
 
 # --- streak rewards --------------------------------------------------------
@@ -266,6 +271,6 @@ def tower(x, ground, best):
 
 def rewards(best, ground):
     return (
-        (f'<g transform="translate(1010 {ground - 210}) scale(1.4)">{wheel(0, 0)}</g>' if best >= WHEEL_DAYS else "")
-        + f'<g transform="translate(1222 {ground}) scale(1.25)">{tower(0, 0, best)}</g>'
+        (f'<g transform="translate(1046 {ground - 210}) scale(1.4)">{wheel(0, 0)}</g>' if best >= WHEEL_DAYS else "")
+        + f'<g transform="translate(1258 {ground}) scale(1.25)">{tower(0, 0, best)}</g>'
     )
