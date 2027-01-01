@@ -23,14 +23,10 @@
 
 ### 3D Contribution City
 <div align="center">
-<!-- CITY-3D-START -->
-<img src="./profile-3d-contrib/profile-night-view.svg" width="100%" alt="3D Contribution City" />
-<!-- CITY-3D-END -->
+<img src="./profile-3d-contrib/profile-night-green.svg" width="100%" alt="3D Contribution City" />
 </div>
 
 ### Contribution Snake
 <div align="center">
-<!-- SNAKE-SVG-START -->
-<img src="./assets/snake/night-dark.svg" width="100%" alt="contribution snake" />
-<!-- SNAKE-SVG-END -->
+<img src="./assets/snake.svg" width="100%" alt="contribution snake" />
 </div>

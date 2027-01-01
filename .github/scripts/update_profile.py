@@ -1,4 +1,4 @@
-"""Match the README colors to the current time and weather in Ho Chi Minh City.
+"""Match the typing text color to the current time and weather in Ho Chi Minh City.
 
 The pixel scene and the status line are live images served by api/ on Vercel.
 """
@@ -10,16 +10,14 @@ from datetime import datetime, timedelta, timezone
 ICT = timezone(timedelta(hours=7))
 WEATHER_URL = "https://wttr.in/Ho+Chi+Minh?format=j1"
 
-# scene: (typing color, 3D city, snake)
-# One version for every viewer: <picture> follows the device setting, not the theme
-# chosen on GitHub. The typing colors are readable on both dark and light pages.
-SCENES = {
-    "storm": ("A855F7", "night-view", "night"),
-    "rain": ("0284C7", "night-green", "rain"),
-    "morning": ("0284C7", "night-green", "morning"),
-    "cloudy": ("64748B", "night-view", "rain"),
-    "sunset": ("EA580C", "night-rainbow", "sunset"),
-    "night": ("D97706", "night-view", "night"),
+# Typing text color per scene, readable on both dark and light pages
+COLORS = {
+    "storm": "A855F7",
+    "rain": "0284C7",
+    "morning": "0284C7",
+    "cloudy": "64748B",
+    "sunset": "EA580C",
+    "night": "D97706",
 }
 
 
@@ -69,15 +67,9 @@ def replace_section(readme, name, body):
 
 
 def render(readme, now, desc):
-    color, city, snake = SCENES[pick_scene(now.hour, desc)]
-    sections = {
-        "TYPING-SVG": f'<a href="https://git.io/typing-svg">\n  <img src="{typing_url(color)}" alt="Typing SVG" />\n</a>',
-        "CITY-3D": f'<img src="./profile-3d-contrib/profile-{city}.svg" width="100%" alt="3D Contribution City" />',
-        "SNAKE-SVG": f'<img src="./assets/snake/{snake}-dark.svg" width="100%" alt="contribution snake" />',
-    }
-    for name, body in sections.items():
-        readme = replace_section(readme, name, body)
-    return readme
+    url = typing_url(COLORS[pick_scene(now.hour, desc)])
+    body = f'<a href="https://git.io/typing-svg">\n  <img src="{url}" alt="Typing SVG" />\n</a>'
+    return replace_section(readme, "TYPING-SVG", body)
 
 
 if __name__ == "__main__":
