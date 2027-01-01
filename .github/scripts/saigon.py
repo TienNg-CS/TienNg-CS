@@ -149,86 +149,85 @@ def art(name):
 
 
 def home(x, y, signs):
-    """The owner's home: a cottage with a garden, a wooden name sign, a map pin and the cat."""
-    plot, depth = 46, 21  # the garden takes the left half
+    """The owner's home: a modern townhouse with balconies, the cat on the terrace and a map label above."""
+    wide, depth, ground, storey, floors = 34, 20, 17, 16, 3
+    top = ground + storey * floors
+    white, shade, dark, warm = "#e9ecef", "#a9b1bb", "#2a3039", "#ffd48a"
 
     def at(s, t, z=0):
         """Screen position: s runs along the street, t away from it, z up."""
-        return x - plot + s + t, y - plot / 2 + s / 2 - t / 2 - z
+        return x - 2 - wide + s + t, y - wide / 2 + s / 2 - t / 2 - z
 
-    def shape(fill, *points):
-        return poly([at(*p) for p in points], fill)
+    def shape(fill, *points, extra=""):
+        return poly([at(*p) for p in points], fill).replace("/>", f"{extra}/>")
 
-    def dot(s, t, z, r, fill):
+    def front(s, z, width, tall, fill, t=0, extra=""):
+        return shape(fill, (s, t, z), (s + width, t, z), (s + width, t, z + tall), (s, t, z + tall), extra=extra)
+
+    def side(t, z, width, tall, fill, s=wide, extra=""):
+        return shape(fill, (s, t, z), (s, t + width, z), (s, t + width, z + tall), (s, t, z + tall), extra=extra)
+
+    def solid(s, t, z, width, deep, tall, faces):
+        """A box: front, side and top colours."""
+        lid = shape(faces[2], (s, t, z + tall), (s + width, t, z + tall), (s + width, t + deep, z + tall), (s, t + deep, z + tall))
+        return front(s, z, width, tall, faces[0], t) + side(t, z, deep, tall, faces[1], s + width) + lid
+
+    def leaf(s, t, z, r, fill):
         cx, cy = at(s, t, z)
         return f'<circle cx="{cx:g}" cy="{cy:g}" r="{r}" fill="{fill}"/>'
 
-    # lawn, stepping stones, and a picket fence at the back and on the left
-    out = shape("#3f6b47", (0, 0), (plot, 0), (plot, depth), (0, depth)) + shape("#4b7a51", (1, 1), (21, 1), (21, depth - 1), (1, depth - 1))
-    out += "".join(shape("#b9ad98", (33, t), (37, t), (37, t + 1.4), (33, t + 1.4)) for t in (-0.3, 1.8))
-    rails = [((s, depth), (s + 1.6, depth)) for s in range(0, 22, 3)] + [((0, t), (0, t + 1.6)) for t in range(depth - 2, -1, -3)]
-    out += shape("#d8d2c4", (0, depth, 3), (22, depth, 3), (22, depth, 4), (0, depth, 4)) + shape("#d8d2c4", (0, 0, 3), (0, depth, 3), (0, depth, 4), (0, 0, 4))
-    out += "".join(shape("#f4efe4", (*a, 0), (*b, 0), (*b, 5.5), (*a, 5.5)) for a, b in rails)
-    out += tree(*at(5, 16))
+    greens = ("#3f8a5c", "#5faa72", "#2f6e4a")
+    out = tree(*at(-8, 5)) + solid(0, 0, 0, wide, depth, top, (white, shade, "#6d747e"))
+    # charcoal stair tower with a tall slit window, on the right of the front
+    out += front(25, 0, 9, top, "#3a424d") + side(0, 0, 5, top, "#262c35")
+    out += front(28, ground + 3, 3, top - ground - 7, warm) + "".join(front(28, ground + 3 + i * 8, 3, 0.8, "#3a424d") for i in range(1, 5))
 
-    # walls with a gable facing the street
-    a, b, front, wall, peak = 22, 45, 3.5, 17, 33
-    mid = (a + b) / 2
-    out += shape("#b8a07a", (b, front), (b, depth), (b, depth, wall), (b, front, wall))
-    out += shape("#f2e2c4", (a, front), (b, front), (b, front, wall), (mid, front, peak), (a, front, wall))
+    # ground floor: roller gate for the motorbikes, front door, lamp
+    out += front(2, 0, 20, 13, dark) + front(3, 0, 18, 12, "#8d97a3") + "".join(front(3, i * 2, 18, 0.5, "#6f7985") for i in range(1, 6))
+    out += front(26.5, 0, 6, 12, "#8a5a3a") + front(27.5, 7, 4, 3.5, warm) + front(26.5, 12.8, 6, 0.9, "#ffe9b8")
 
-    def opening(s, z, width, tall, fill, frame="#fff8ea"):
-        return shape(frame, (s - 0.8, front, z - 0.8), (s + width + 0.8, front, z - 0.8), (s + width + 0.8, front, z + tall + 0.8), (s - 0.8, front, z + tall + 0.8)) + shape(
-            fill, (s, front, z), (s + width, front, z), (s + width, front, z + tall), (s, front, z + tall)
-        )
+    # balconies: sliding doors with curtains, a slab, plants and a glass rail
+    for n in range(floors):
+        z = ground + n * storey
+        out += front(2, z + 1, 21, 12.5, dark)
+        out += front(3, z + 1, 9, 11.5, warm) + front(13, z + 1, 9, 11.5, "#ffc266" if n != 1 else "#33414f")
+        out += front(3, z + 1, 2.5, 11.5, "#fff1d6") + front(19.5, z + 1, 2.5, 11.5, "#fff1d6" if n != 1 else "#4a5a6a")
+        out += solid(0, -5, z - 1.5, 25, 5, 1.8, ("#f7f8fa", "#b9c0c9", "#c9ced6"))
+        out += "".join(leaf(3 + i * 2.6 + n * 4, -3.5, z + 2.5 + i % 2, 1.9, greens[(i + n) % 3]) for i in range(4))
+        glass = ' fill-opacity=".3"'
+        out += front(0, z + 0.3, 25, 5.5, "#bfe3f5", -5, glass) + side(-5, z + 0.3, 5, 5.5, "#8fb9cf", 25, glass)
+        out += front(0, z + 5.6, 25, 0.8, "#dfe5ea", -5) + side(-5, z + 5.6, 5, 0.8, "#98a3ae", 25)
+    # vines hanging from the top balcony
+    out += "".join(leaf(1.5 + i % 3 * 1.6, -5, ground + 2 * storey - 1 - i * 1.5, 1.4, greens[i % 3]) for i in range(7))
 
-    out += opening(mid - 2.5, 0.8, 5, 10, "#3f7f86") + dot(mid + 1.3, front, 5, 0.6, "#ffd98f") + opening(mid - 1.3, 7, 2.6, 2.4, "#ffe3a0", "#3f7f86")
-    for s in (a + 2, b - 6):
-        out += opening(s, 5, 4, 6, "#ffd076")
-        out += shape("#fff8ea", (s + 1.7, front, 5), (s + 2.3, front, 5), (s + 2.3, front, 11), (s + 1.7, front, 11))
-        out += "".join(dot(s + i * 1.6 - 0.4, front, 3.8, 1, c) for i, c in enumerate(["#ff8fa3", "#5fae6b", "#ffd15c", "#ff8fa3"]))
-    out += dot(mid, front, 22, 3.4, "#fff8ea") + dot(mid, front, 22, 2.5, "#ffd076")
-    for t in (7, 14):
-        out += shape("#d9c49c", (b, t - 0.7, 4.3), (b, t + 4.7, 4.3), (b, t + 4.7, 11.7), (b, t - 0.7, 11.7)) + shape("#ffbf63", (b, t, 5), (b, t + 4, 5), (b, t + 4, 11), (b, t, 11))
+    # side wall: windows and air conditioners
+    for n in range(floors + 1):
+        z = 4 if n == 0 else ground + (n - 1) * storey + 3
+        out += side(7.3, z - 0.7, 5.4, 9.4, dark) + side(8, z, 4, 8, "#ffbf63" if n % 2 else "#33414f")
+        if n:
+            out += side(14.5, z + 1, 4, 3.2, "#d5dae0") + side(15.2, z + 1.6, 1.8, 2, "#7d8792")
 
-    # tiled roof with eaves, and a smoking chimney
-    drop = (peak - wall) / (b - mid)
-    eave, over = b + 2.5, front - 2.5
-    low = wall - 2.5 * drop
-    out += shape("#a5503f", (mid, over, peak + 1.5), (mid, depth + 1, peak + 1.5), (eave, depth + 1, low + 1.5), (eave, over, low + 1.5))
-    for i in range(1, 5):
-        s = mid + (eave - mid) * i / 5
-        z = peak + 1.5 - (s - mid) * drop
-        out += shape("#8c4133", (s, over, z), (s, depth + 1, z), (s + 0.4, depth + 1, z - 0.6), (s + 0.4, over, z - 0.6))
-    for end, edge in ((a - 2.5, a), (eave, b)):
-        out += shape("#7a3a2e", (mid, over, peak + 2), (end, over, low + 2), (end, over, low - 0.5), (mid, over, peak - 0.8))
-    for i in range(7):
-        s = a - 2.5 + (eave - a + 2.5) * i / 6
-        out += dot(s, over, peak + 0.4 - abs(s - mid) * drop, 0.9, "#ffe9b8" if i % 2 else "#ffcf7a")
-    cx, cy = at(mid + 4, 15, peak - 4)
-    out += box(cx, cy, 3, 11, ("#8a5a48", "#b0755e"), "#4a332b")
-    out += "".join(f'<circle class="s" cx="{cx:g}" cy="{cy - 14:g}" r="2" style="animation-delay:-{d}s"/>' for d in (0, 1.6, 3.2))
+    # terrace: stair room, water tank, plants, parapet, string lights, the cat
+    out += solid(20, 11, top, 13, 8, 10, ("#dfe3e8", "#9aa3ad", "#565d67")) + front(22, top, 4, 7.5, warm, 11)
+    out += "".join(leaf(2 + i * 2.7, 17, top + 3 + i % 2 * 1.5, 2.6, greens[i % 3]) for i in range(6))
+    kx, ky = at(5, 5, top)
+    out += f'<g transform="translate({kx:g} {ky - 7.5:g}) scale(.36)">{art("cat.svg")}</g><text class="z" x="{kx + 1:g}" y="{ky - 8:g}" font-size="7" fill="#e6edf5">z</text>'
+    out += front(0, top, wide, 2.6, "#f7f8fa") + side(0, top, depth, 2.6, "#bcc4cd")
+    a, b = at(0.5, 0, top + 2), at(wide - 0.5, 0, top + 2)
+    out += f'<path d="M{a[0]:g} {a[1]:g}v-9M{b[0]:g} {b[1]:g}v-9" stroke="#aab3bd" stroke-width=".9"/>'
+    out += f'<path d="M{a[0]:g} {a[1] - 9:g}Q{(a[0] + b[0]) / 2:g} {(a[1] + b[1]) / 2 - 2:g} {b[0]:g} {b[1] - 9:g}" fill="none" stroke="#4a525c" stroke-width=".6"/>'
+    for i in range(1, 9):
+        k = i / 9
+        px, py = a[0] + (b[0] - a[0]) * k, a[1] - 9 + (b[1] - a[1]) * k + 14 * k * (1 - k)
+        out += f'<circle cx="{px:g}" cy="{py:g}" r="1.100" fill="{"#ffe9b8" if i % 2 else "#ffcf7a"}"/>'
 
-    # flowers by the wall, mailbox by the street, and the cat asleep on the lawn
-    out += "".join(dot(a + 1 + i * 2, 1.5, 1, 1.3, c) for i, c in enumerate(["#5fae6b", "#ff8fa3", "#5fae6b", "#ffd15c"]))
-    mx, my = at(43, 0.5)
-    out += f'<path d="M{mx:g} {my:g}v-6" stroke="#6b4a3a" stroke-width="1.200"/>' + block(mx + 1, my - 5, 4, 2.5, 3.5, ("#d9534f", "#a63d3a"), "#e8807c")
-    kx, ky = at(1.5, 3.5)
-    out += f'<g transform="translate({kx:g} {ky - 4:g}) scale(.36)">{art("cat.svg")}</g><text class="z" x="{kx + 1:g}" y="{ky - 4:g}" font-size="7" fill="#e6edf5">z</text>'
-
-    # wooden sign in the garden, drawn above the cables
-    wx, wy = at(0.5, 7)
-    board = (
-        '<path d="M3 0V-12M16 0V-12" stroke="#5a3d2a" stroke-width="1.800"/><path d="M0-8V-24H19V-8z" fill="#5a3b28"/><path d="M1-9V-23H18V-9z" fill="#9a6a45"/>'
-        '<g font-size="6.200" class="t" fill="#fff3d6"><text x="9.500" y="-17" textLength="14" lengthAdjust="spacingAndGlyphs">MEIN</text>'
-        '<text x="9.500" y="-10.500" textLength="14" lengthAdjust="spacingAndGlyphs">HAUS</text></g>'
+    # map label floating over the roof, in the style of a maps app
+    lx, ly = at(wide / 2, depth / 2, top + 15)
+    signs.append(
+        f'<g transform="translate({lx:g} {ly:g})"><g class="p"><path d="M0 0L-5-7H-32Q-38-7-38-13V-16Q-38-22-32-22H32Q38-22 38-16V-13Q38-7 32-7H5z" fill="#ff5d5d" stroke="#fff3df" stroke-width="1.200"/>'
+        '<path d="M-33.500-14.500L-28-20L-22.500-14.500H-24V-9.500H-32V-14.500z" fill="#fff3df"/><path d="M-29.200-9.500v-3h2.400v3z" fill="#ff5d5d"/>'
+        '<text x="7" y="-11.200" font-size="9" textLength="52" lengthAdjust="spacingAndGlyphs" class="t" fill="#fffaf0">MEIN HAUS</text></g></g>'
     )
-    px, py = at(mid, depth / 2, peak + 5)
-    pin = (
-        f'<g transform="translate({px:g} {py:g})"><g class="p"><path d="M0 0C-3-7-9-10-9-17A9 9 0 0 1 9-17C9-10 3-7 0 0z" fill="#ff5d5d" stroke="#fff3df" stroke-width="1.200"/>'
-        '<path d="M-5.500-17L0-22.500L5.500-17H4V-12.500H-4V-17z" fill="#fff3df"/><path d="M-1.200-12.500v-3h2.400v3z" fill="#ff5d5d"/></g></g>'
-    )
-    signs.append(on_left_wall(wx, wy, board) + pin)
     return out
 
 
