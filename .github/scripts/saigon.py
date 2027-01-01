@@ -14,9 +14,8 @@ PROJECTS = [("CICA", "#8ff0c4")]
 
 FACADES = [("#c9a24f", "#8f7238"), ("#6f9c8c", "#4c7064"), ("#c98a78", "#8f5f52"), ("#8fa3c2", "#62728c"), ("#cfc3a4", "#948a70"), ("#a87f9a", "#76586c")]
 SHIRTS = ["#e4574f", "#4fa3e4", "#f0c24a", "#e8e8e8", "#6fc28a", "#c98ae0"]
-# One letter per lot: t houses, c cafe, b banh mi, p pho, H home, P project, m market, g trees, . open pavement,
-# _ part of the lot to its right
-STREET = "tb._H.P.ctb.P.ptgm.tc"
+# One letter per lot: t houses, c cafe, b banh mi, p pho, H home, P project, m market, g trees, . open pavement
+STREET = "tb.tH.P.ctb.P.ptgm.tc"
 
 WHEEL_DAYS, TOWER_DAYS = 7, 30
 
@@ -148,83 +147,23 @@ def art(name):
         return re.search(r"<svg[^>]*>(.*)</svg>", f.read(), re.S)[1]
 
 
-def home(x, y, signs):
-    """The owner's home: a modern townhouse with balconies, the cat on the terrace and a map label above."""
-    wide, depth, ground, storey, floors = 34, 20, 17, 16, 3
-    top = ground + storey * floors
-    white, shade, dark, warm = "#e9ecef", "#a9b1bb", "#2a3039", "#ffd48a"
-
-    def at(s, t, z=0):
-        """Screen position: s runs along the street, t away from it, z up."""
-        return x - 2 - wide + s + t, y - wide / 2 + s / 2 - t / 2 - z
-
-    def shape(fill, *points, extra=""):
-        return poly([at(*p) for p in points], fill).replace("/>", f"{extra}/>")
-
-    def front(s, z, width, tall, fill, t=0, extra=""):
-        return shape(fill, (s, t, z), (s + width, t, z), (s + width, t, z + tall), (s, t, z + tall), extra=extra)
-
-    def side(t, z, width, tall, fill, s=wide, extra=""):
-        return shape(fill, (s, t, z), (s, t + width, z), (s, t + width, z + tall), (s, t, z + tall), extra=extra)
-
-    def solid(s, t, z, width, deep, tall, faces):
-        """A box: front, side and top colours."""
-        lid = shape(faces[2], (s, t, z + tall), (s + width, t, z + tall), (s + width, t + deep, z + tall), (s, t + deep, z + tall))
-        return front(s, z, width, tall, faces[0], t) + side(t, z, deep, tall, faces[1], s + width) + lid
-
-    def leaf(s, t, z, r, fill):
-        cx, cy = at(s, t, z)
-        return f'<circle cx="{cx:g}" cy="{cy:g}" r="{r}" fill="{fill}"/>'
-
-    greens = ("#3f8a5c", "#5faa72", "#2f6e4a")
-    out = tree(*at(-8, 5)) + solid(0, 0, 0, wide, depth, top, (white, shade, "#6d747e"))
-    # charcoal stair tower with a tall slit window, on the right of the front
-    out += front(25, 0, 9, top, "#3a424d") + side(0, 0, 5, top, "#262c35")
-    out += front(28, ground + 3, 3, top - ground - 7, warm) + "".join(front(28, ground + 3 + i * 8, 3, 0.8, "#3a424d") for i in range(1, 5))
-
-    # ground floor: roller gate for the motorbikes, front door, lamp
-    out += front(2, 0, 20, 13, dark) + front(3, 0, 18, 12, "#8d97a3") + "".join(front(3, i * 2, 18, 0.5, "#6f7985") for i in range(1, 6))
-    out += front(26.5, 0, 6, 12, "#8a5a3a") + front(27.5, 7, 4, 3.5, warm) + front(26.5, 12.8, 6, 0.9, "#ffe9b8")
-
-    # balconies: sliding doors with curtains, a slab, plants and a glass rail
-    for n in range(floors):
-        z = ground + n * storey
-        out += front(2, z + 1, 21, 12.5, dark)
-        out += front(3, z + 1, 9, 11.5, warm) + front(13, z + 1, 9, 11.5, "#ffc266" if n != 1 else "#33414f")
-        out += front(3, z + 1, 2.5, 11.5, "#fff1d6") + front(19.5, z + 1, 2.5, 11.5, "#fff1d6" if n != 1 else "#4a5a6a")
-        out += solid(0, -5, z - 1.5, 25, 5, 1.8, ("#f7f8fa", "#b9c0c9", "#c9ced6"))
-        out += "".join(leaf(3 + i * 2.6 + n * 4, -3.5, z + 2.5 + i % 2, 1.9, greens[(i + n) % 3]) for i in range(4))
-        glass = ' fill-opacity=".3"'
-        out += front(0, z + 0.3, 25, 5.5, "#bfe3f5", -5, glass) + side(-5, z + 0.3, 5, 5.5, "#8fb9cf", 25, glass)
-        out += front(0, z + 5.6, 25, 0.8, "#dfe5ea", -5) + side(-5, z + 5.6, 5, 0.8, "#98a3ae", 25)
-    # vines hanging from the top balcony
-    out += "".join(leaf(1.5 + i % 3 * 1.6, -5, ground + 2 * storey - 1 - i * 1.5, 1.4, greens[i % 3]) for i in range(7))
-
-    # side wall: windows and air conditioners
-    for n in range(floors + 1):
-        z = 4 if n == 0 else ground + (n - 1) * storey + 3
-        out += side(7.3, z - 0.7, 5.4, 9.4, dark) + side(8, z, 4, 8, "#ffbf63" if n % 2 else "#33414f")
-        if n:
-            out += side(14.5, z + 1, 4, 3.2, "#d5dae0") + side(15.2, z + 1.6, 1.8, 2, "#7d8792")
-
-    # terrace: stair room, water tank, plants, parapet, string lights, the cat
-    out += solid(20, 11, top, 13, 8, 10, ("#dfe3e8", "#9aa3ad", "#565d67")) + front(22, top, 4, 7.5, warm, 11)
-    out += "".join(leaf(2 + i * 2.7, 17, top + 3 + i % 2 * 1.5, 2.6, greens[i % 3]) for i in range(6))
-    kx, ky = at(5, 5, top)
-    out += f'<g transform="translate({kx:g} {ky - 7.5:g}) scale(.36)">{art("cat.svg")}</g><text class="z" x="{kx + 1:g}" y="{ky - 8:g}" font-size="7" fill="#e6edf5">z</text>'
-    out += front(0, top, wide, 2.6, "#f7f8fa") + side(0, top, depth, 2.6, "#bcc4cd")
-    a, b = at(0.5, 0, top + 2), at(wide - 0.5, 0, top + 2)
-    out += f'<path d="M{a[0]:g} {a[1]:g}v-9M{b[0]:g} {b[1]:g}v-9" stroke="#aab3bd" stroke-width=".9"/>'
-    out += f'<path d="M{a[0]:g} {a[1] - 9:g}Q{(a[0] + b[0]) / 2:g} {(a[1] + b[1]) / 2 - 2:g} {b[0]:g} {b[1] - 9:g}" fill="none" stroke="#4a525c" stroke-width=".6"/>'
-    for i in range(1, 9):
-        k = i / 9
-        px, py = a[0] + (b[0] - a[0]) * k, a[1] - 9 + (b[1] - a[1]) * k + 14 * k * (1 - k)
-        out += f'<circle cx="{px:g}" cy="{py:g}" r="1.100" fill="{"#ffe9b8" if i % 2 else "#ffcf7a"}"/>'
-
+def home(x, y, rng, signs):
+    """The owner's home: a tube house like its neighbours, plus the cat on the roof and a map label above."""
+    width, depth, height = 11, 17, 34
+    out = tube_house(x - 12, y - 6, rng) + block(x, y, width, depth, height, ("#f1ede4", "#b3aa9b"), "#8d8478")
+    # door and a small lit window
+    out += panel(x - 1.5, y - 0.8, -1, 4, 9, "#3f7f86") + panel(x - 2.3, y - 5.6, -1, 2.4, 3, "#ffd48a") + panel(x - 6.8, y - 6, -1, 3, 4.5, "#ffd48a")
+    for floor, lit in ((1, "#ffd48a"), (2, "#ffc266")):
+        base = y - floor * 10 - 2
+        out += panel(x - 2.5, base - 1.5, -1, 6, 6.5, lit) + panel(x - 5.2, base - 2.8, -1, 0.6, 6.5, "#8a7a62")
+        out += panel(x + 1, base + 1, -1, width + 1, 2, "#dcd6c8")
+        out += "".join(f'<circle cx="{x - 2 - i * 2.6:g}" cy="{base - 1.8 - i * 1.3:g}" r="1.400" fill="{c}"/>' for i, c in enumerate(("#4f9a68", "#ff8fa3", "#4f9a68", "#6fbf83")))
+        out += panel(x + 5, base - 2.5, 1, 4, 5, "#ffc266" if floor == 1 else "#26303c")
+    top = y - height
+    out += f'<g transform="translate({x - 5:g} {top - 11:g}) scale(.27)">{art("cat.svg")}</g><text class="z" x="{x - 5:g}" y="{top - 11:g}" font-size="6" fill="#e6edf5">z</text>'
     # map label floating over the roof, in the style of a maps app
-    lx, ly = at(wide / 2, depth / 2, top + 15)
     signs.append(
-        f'<g transform="translate({lx:g} {ly:g})"><g class="p"><path d="M0 0L-5-7H-32Q-38-7-38-13V-16Q-38-22-32-22H32Q38-22 38-16V-13Q38-7 32-7H5z" fill="#ff5d5d" stroke="#fff3df" stroke-width="1.200"/>'
+        f'<g transform="translate({x + 3:g} {top - 17:g}) scale(.72)"><g class="p"><path d="M0 0L-5-7H-32Q-38-7-38-13V-16Q-38-22-32-22H32Q38-22 38-16V-13Q38-7 32-7H5z" fill="#ff5d5d" stroke="#fff3df" stroke-width="1.200"/>'
         '<path d="M-33.500-14.500L-28-20L-22.500-14.500H-24V-9.500H-32V-14.500z" fill="#fff3df"/><path d="M-29.200-9.500v-3h2.400v3z" fill="#ff5d5d"/>'
         '<text x="7" y="-11.200" font-size="9" textLength="52" lengthAdjust="spacingAndGlyphs" class="t" fill="#fffaf0">MEIN HAUS</text></g></g>'
     )
@@ -252,10 +191,8 @@ def street(n, at, rng):
             else:
                 out.append(project(x, y, *waiting.pop(0)))
                 continue
-        if kind == "_":
-            continue
         if kind == "H":
-            out.append(home(x, y, signs))
+            out.append(home(x, y, rng, signs))
         elif kind == "t":
             out.append(houses(x, y, rng))
         elif kind == "b":
