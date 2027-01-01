@@ -272,11 +272,11 @@ def progress(current, ground):
     """Days done so far, written on the water below the unfinished tower."""
     if current >= TOWER_DAYS:
         return ""
-    return f'<text x="1258" y="{ground + 20}" class="l" style="font-size:15px;fill:#d5e0ec" text-anchor="middle">streak {current}/{TOWER_DAYS}</text>'
+    return f'<text x="1276" y="{ground + 20}" class="l" style="font-size:15px;fill:#d5e0ec" text-anchor="middle">streak {current}/{TOWER_DAYS}</text>'
 
 
 def rewards(best, current, ground):
     return (
-        (f'<g transform="translate(1046 {ground - 210}) scale(1.4)">{wheel(0, 0)}</g>' if best >= WHEEL_DAYS else "")
-        + f'<g transform="translate(1258 {ground}) scale(1.25)">{tower(0, 0, current)}</g>'
+        (f'<g transform="translate(1064 {ground - 210}) scale(1.4)">{wheel(0, 0)}</g>' if best >= WHEEL_DAYS else "")
+        + f'<g transform="translate(1276 {ground}) scale(1.25)">{tower(0, 0, current)}</g>'
     )

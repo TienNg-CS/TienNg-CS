@@ -1,4 +1,4 @@
-"""The Saigon river around the city: water, far bank lights, quay, boats and the Ba Son bridge."""
+"""The Saigon river around the city: water, quay, boats, star lanterns and the Ba Son bridge."""
 from iso import box, on_left_wall, poly
 
 
@@ -76,6 +76,29 @@ def sampan():
         '<path d="M-18-9Q-12 1 8 8Q16 10 20 7L14 2L-10-9z" fill="#6b4630"/><path d="M-18-9L-10-9L14 2L20 7Q8 5-18-9z" fill="#8f6344"/>'
         '<path d="M-7-7Q-5-17 3-13Q9-10 8 0z" fill="#b08a5a"/><path d="M12 3v-9" stroke="#4a3b32" stroke-width="1.200"/><circle cx="12" cy="-7" r="2.200" fill="#ffb13d"/>'
     )
+
+
+def lantern():
+    """A floating paper lotus with a candle, at the origin."""
+    return (
+        '<ellipse cy="3" rx="13" ry="5.500" fill="#ffb35a" opacity=".2"/><ellipse cy="2.500" rx="7.500" ry="2.600" fill="#2f6b4a"/>'
+        '<path d="M0 2.500Q-10 2-9.500-3.500Q-4.500-3 0 2.500Q4.500-3 9.500-3.500Q10 2 0 2.500z" fill="#e8628c"/><path d="M0 2.500Q-7.500-1-5-7Q-1-4 0 2.500Q1-4 5-7Q7.500-1 0 2.500z" fill="#ff8fb0"/>'
+        '<path d="M0 2.500Q-4-3 0-8.500Q4-3 0 2.500z" fill="#ffc4d4"/><circle class="w" cy="-3" r="2.300" fill="#ffe27a"/>'
+    )
+
+
+def lanterns(at, count, length, shore, free):
+    """One lantern for every star, up to 120. free(x, y) tells whether a spot on the water is open."""
+    out, i, placed = [], 0, 0
+    while placed < min(count, 120) and i < 4000:
+        i += 1
+        # golden-ratio steps spread any number of lanterns evenly and keep old ones in place
+        x, y = at(-3 + (i * 0.618034 % 1) * (length + 8), shore + 1.2 + (i * 0.754878 % 1) * 5)
+        if not free(x, y):
+            continue
+        placed += 1
+        out.append((y, f'<g transform="translate({x:g} {y:g})"><g class="o" style="animation-delay:-{i * 1.7 % 9:.1f}s">{lantern()}</g></g>'))
+    return "".join(art for _, art in sorted(out))
 
 
 def bridge(at, start, near, far, reach):

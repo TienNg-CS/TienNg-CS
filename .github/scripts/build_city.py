@@ -17,26 +17,29 @@ import urllib.request
 
 from green import area, lamp, month_road, park, small_tree
 from iso import box, flat, panel, poly
-from river import bridge, pier, quay, reflections, sampan, water, water_bus
+from metro import cars_for, metro
+from river import bridge, lanterns, pier, quay, reflections, sampan, water, water_bus
 from saigon import bus, power_lines, progress, rewards, street, streaks, swarm
 
 SNAKE = "assets/snake.svg"
 CITY = "assets/city.svg"
 STATS = "assets/stats.json"  # last known numbers, used when GitHub cannot be reached
-W, H = 1380, 914
+W, H = 1400, 924
 TX, TY = 24, 12  # half width and half height of a block, streets included
 CURB = 5  # street width taken from each side of a block
-OX, OY = 518, 196  # top corner of the city
+OX, OY = 537, 196  # top corner of the city
 LENGTH = 35  # land along the week axis, enough for the longest half year with its boulevards
 ROAD = 0.85  # width of a month boulevard
-AVENUE = 2  # the grand boulevard between the two districts
+AVENUE = 2.8  # the grand boulevard between the two districts, with the metro on its far side
+METRO = 7.48  # middle of the metro viaduct
+CARS_FROM = 7.85  # where the roadway of the boulevard starts
 FRONT = 7 + AVENUE  # where the district by the river starts
 STREET = FRONT + 7  # where the Saigon street starts
 PAVEMENT = STREET + 3.6  # where the riverside road starts
 QUAY = PAVEMENT + 0.9  # where the promenade starts
 SHORE = QUAY + 0.5
 WALL = 15  # height of the quay wall
-HORIZON = 466
+HORIZON = 476
 SKY = "#0d1420"
 
 QUERY = """query($login: String!) {
@@ -273,7 +276,7 @@ def motion():
     """CSS that moves the traffic from one end of a road to the other."""
     far = LENGTH + 10
     return (
-        "<style>.c{animation:c linear infinite}.m .c{animation-name:m}.e{animation:e linear infinite}.r{animation-direction:reverse}.q{animation:q 6s ease-in-out infinite}"
+        "<style>.c{animation:c linear infinite}.m .c{animation-name:m}.e{animation:e linear infinite}.r{animation-direction:reverse}.q{animation:q 6s ease-in-out infinite}.o{animation:o 9s ease-in-out infinite}@keyframes o{50%{transform:translate(9px,3px)}}"
         "@keyframes q{50%{opacity:.12;transform:translateX(5px)}}"
         f"@keyframes c{{from{{transform:translate(16px,8px)}}3%,97%{{opacity:1}}from,to{{opacity:0}}to{{transform:translate({far * TX}px,{far * TY}px)}}}}"
         f"@keyframes m{{from{{transform:translate(16px,8px)}}3%,97%{{opacity:1}}from,to{{opacity:0}}to{{transform:translate({(LENGTH - 1.5) * TX:g}px,{(LENGTH - 1.5) * TY:g}px)}}}}"
@@ -381,14 +384,14 @@ def draw(levels, stats, today):
         + poly([corner, right, near, left], "#262d38")
     )
     # grand boulevard: two roads and a green strip, then over the bridge
-    mid = 7 + AVENUE / 2
-    avenue = area(at, 0, 7.05, LENGTH, FRONT - 0.05, "#303946") + area(at, 0, mid - 0.2, LENGTH, mid + 0.2, "#35594a")
-    for b in (7.5, FRONT - 0.5):
+    mid = (CARS_FROM + FRONT) / 2
+    avenue = area(at, 0, 7.05, LENGTH, CARS_FROM, "#35594a") + area(at, 0, CARS_FROM, LENGTH, FRONT - 0.05, "#303946") + area(at, 0, mid - 0.2, LENGTH, mid + 0.2, "#35594a")
+    for b in (CARS_FROM + 0.42, FRONT - 0.45):
         (x1, y1), (x2, y2) = at(0, b), at(LENGTH, b)
         avenue += f'<path d="M{x1:g} {y1:g}L{x2:g} {y2:g}" stroke="#c9b878" stroke-dasharray="7 6" opacity=".45"/>'
     median = [small_tree(at, 0.6 + i * 1.3, mid, 0.95) if i % 3 else lamp(at, 0.6 + i * 1.3, mid) for i in range(int(LENGTH / 1.3))]
-    bridge_road, bridge_top = bridge(at, LENGTH, 7.1, FRONT - 0.1, 11)
-    far_side = traffic([(7.3, False, swarm(5, rng, False)), (7.3, False, car("#e0a63a")), (7.7, False, car("#d9dee5"))], rng)
+    bridge_road, bridge_top = bridge(at, LENGTH, CARS_FROM + 0.05, FRONT - 0.1, 11)
+    far_side = traffic([(CARS_FROM + 0.25, False, swarm(5, rng, False)), (CARS_FROM + 0.25, False, car("#e0a63a")), (CARS_FROM + 0.62, False, car("#d9dee5"))], rng)
     near_side = traffic([(mid + 0.35, True, swarm(6, rng)), (mid + 0.35, True, bus()), (mid + 0.7, True, car("#c94b4b"))], rng)
     # Saigon street and the riverside road
     (x1, y1), (x2, y2) = at(0, STREET + 0.52), at(LENGTH, STREET + 0.52)
@@ -407,6 +410,19 @@ def draw(levels, stats, today):
         + [(PAVEMENT + 0.66, True, swarm(8, rng)), (PAVEMENT + 0.66, True, bus()), (PAVEMENT + 0.66, True, swarm(5, rng))]
     )
     boats = traffic([(SHORE + 2.2, True, water_bus())], rng, 75) + traffic([(SHORE + 3.6, False, sampan()), (SHORE + 1.3, False, sampan())], rng, 130)
+    board_right, board_top = 22 + 328 * 1.36 + 22, H - 22 - 114 * 1.36 - 16
+
+    def open_water(x, y):
+        """Keep lanterns inside the picture and away from the LED board, the caption and the pier."""
+        pier_x, pier_y = at(16.5, SHORE + 0.4)
+        return (
+            16 < x < W - 16 and y < H - 14
+            and not (x < board_right and y > board_top)
+            and not (x < board_right + 225 and y > H - 52)
+            and abs(x - pier_x) + abs(y - pier_y - WALL) > 75
+        )
+
+    caption = f'<text x="{board_right:g}" y="{H - 28}" class="l" style="font-size:14px">every star lights a lantern</text>'
     back_months = "".join(month_sign(a, 0.05, text) for a, text in halves[0][3])
     front_months = "".join(month_sign(a, SHORE - 0.12, text) for a, text in halves[1][3])
     best, current = streaks(levels)
@@ -420,11 +436,11 @@ def draw(levels, stats, today):
 {reflections(at, LENGTH, SHORE, WALL, rng)}
 {base}{halves[0][0]}{avenue}{halves[1][0]}{lane}{pavement}{bridge_road}
 {halves[0][1]}{stack(halves[0][2])}
-{far_side}{stack(median)}{near_side}{bridge_top}
+{metro(at, METRO, LENGTH, cars_for(levels))}{far_side}{stack(median)}{near_side}{bridge_top}
 {halves[1][1]}{back_lane}{stack(halves[1][2])}
 {shops}{lines}{front_road}{quay(at, LENGTH, QUAY, SHORE, WALL)}{pier(at, 15, SHORE, WALL)}
-{boats}{back_months}{front_months}{signs}
-{billboard(stats, sum(level > 0 for level in levels.values()), best, current)}
+{lanterns(at, stats["stars"], LENGTH, SHORE, open_water)}{boats}{back_months}{front_months}{signs}
+{billboard(stats, sum(level > 0 for level in levels.values()), best, current)}{caption}
 </g></svg>
 """
 
