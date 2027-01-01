@@ -245,11 +245,11 @@ def wheel(x, y):
     )
 
 
-def tower(x, ground, best):
-    """Landmark tower that grows with the best streak and is finished after 30 days."""
+def tower(x, ground, current):
+    """Landmark tower that grows with the current streak. It is finished after 30 days and starts over when the streak breaks."""
     tubes = [(-21, 9, 130), (-13, 9, 185), (12, 9, 150), (-5, 9, 262), (4, 9, 222)]  # left edge, width, height
     full = max(height for _, _, height in tubes)
-    built = min(1, best / TOWER_DAYS) * full
+    built = min(1, current / TOWER_DAYS) * full
     plan = "".join(f"M{x + a} {ground}V{ground - h}h{w}V{ground}" for a, w, h in tubes)
     out = [f'<path d="{plan}" fill="none" stroke="#7f93aa" stroke-dasharray="2 3" opacity=".45"/>']
     for i, (a, w, h) in enumerate(tubes):
@@ -258,19 +258,25 @@ def tower(x, ground, best):
         rows = "".join(f"M{x + a + 2} {ground - k:g}h{w - 4}" for k in range(8, int(h) - 2, 7))
         out.append(f'<path d="{rows}" stroke="#ffd48a" stroke-width="2.500" stroke-dasharray="2 1.500 1 2" opacity=".8"/>')
     top = ground - built
-    if best >= TOWER_DAYS:
+    if current >= TOWER_DAYS:
         out.append(f'<path d="M{x - 0.5} {top:g}v-34" stroke="#d5dde6" stroke-width="2"/><circle class="b" cx="{x - 0.5}" cy="{top - 35:g}" r="2.500" fill="#ff5d5d"/>')
     else:
         out.append(
             f'<path d="M{x - 10} {top:g}v-34M{x - 32} {top - 28:g}H{x + 14}M{x - 32} {top - 28:g}L{x - 10} {top - 34:g}L{x + 14} {top - 28:g}M{x - 27} {top - 28:g}v14" fill="none" stroke="#f0b13c" stroke-width="1.600"/>'
             f'<path d="M{x + 9} {top - 28:g}h6v5h-6z" fill="#8a94a0"/>'
-            f'<text x="{x}" y="{ground + 14}" class="l" text-anchor="middle">streak {best}/{TOWER_DAYS}</text>'
         )
     return "".join(out)
 
 
-def rewards(best, ground):
+def progress(current, ground):
+    """Days done so far, written on the water below the unfinished tower."""
+    if current >= TOWER_DAYS:
+        return ""
+    return f'<text x="1258" y="{ground + 20}" class="l" style="font-size:15px;fill:#d5e0ec" text-anchor="middle">streak {current}/{TOWER_DAYS}</text>'
+
+
+def rewards(best, current, ground):
     return (
         (f'<g transform="translate(1046 {ground - 210}) scale(1.4)">{wheel(0, 0)}</g>' if best >= WHEEL_DAYS else "")
-        + f'<g transform="translate(1258 {ground}) scale(1.25)">{tower(0, 0, best)}</g>'
+        + f'<g transform="translate(1258 {ground}) scale(1.25)">{tower(0, 0, current)}</g>'
     )

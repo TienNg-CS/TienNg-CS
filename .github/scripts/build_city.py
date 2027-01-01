@@ -18,7 +18,7 @@ import urllib.request
 from green import area, lamp, month_road, park, small_tree
 from iso import box, flat, panel, poly
 from river import bridge, pier, quay, reflections, sampan, water, water_bus
-from saigon import bus, power_lines, rewards, street, streaks, swarm
+from saigon import bus, power_lines, progress, rewards, street, streaks, swarm
 
 SNAKE = "assets/snake.svg"
 CITY = "assets/city.svg"
@@ -415,8 +415,8 @@ def draw(levels, stats, today):
 <defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="{SKY}"/><stop offset=".35" stop-color="#1a2636"/><stop offset=".52" stop-color="#3a3d45"/></linearGradient><linearGradient id="h" x2="0" y2="1"><stop stop-color="#21384d"/><stop offset=".5" stop-color="#15293d"/><stop offset="1" stop-color="#0e1c2c"/></linearGradient><clipPath id="r"><rect width="{W}" height="{H}" rx="16"/></clipPath></defs>
 <g clip-path="url(#r)"><rect width="{W}" height="{H}" fill="url(#g)"/>
 {stars}<circle cx="150" cy="96" r="24" fill="#e6e3d6"/>
-{skyline(rng)}{rewards(best, HORIZON)}
-{water(W, HORIZON, H, rng)}{motion()}
+{skyline(rng)}{rewards(best, current, HORIZON)}
+{water(W, HORIZON, H, rng)}{motion()}{progress(current, HORIZON)}
 {reflections(at, LENGTH, SHORE, WALL, rng)}
 {base}{halves[0][0]}{avenue}{halves[1][0]}{lane}{pavement}{bridge_road}
 {halves[0][1]}{stack(halves[0][2])}
