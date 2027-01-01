@@ -4,6 +4,8 @@
 - rewards on the horizon for long contribution streaks
 """
 import math
+import os
+import re
 
 from iso import block, box, flat, on_left_wall, panel, poly, sign
 
@@ -13,7 +15,7 @@ PROJECTS = [("CICA", "#8ff0c4")]
 FACADES = [("#c9a24f", "#8f7238"), ("#6f9c8c", "#4c7064"), ("#c98a78", "#8f5f52"), ("#8fa3c2", "#62728c"), ("#cfc3a4", "#948a70"), ("#a87f9a", "#76586c")]
 SHIRTS = ["#e4574f", "#4fa3e4", "#f0c24a", "#e8e8e8", "#6fc28a", "#c98ae0"]
 # One letter per lot: t houses, c cafe, b banh mi, p pho, H home, P project, m market, g trees, . open pavement
-STREET = "tb.H.P.tctb.P.ptgm.tc"
+STREET = "tb..H.P.ctb.P.ptgm.tc"
 
 WHEEL_DAYS, TOWER_DAYS = 7, 30
 
@@ -139,62 +141,42 @@ def market(x, y):
     return block(x, y, 20, 18, 13, wall, roof) + arches + tower + gate + clock + cap
 
 
-# Seen from the side at twice the final size; the floor is y = 0
-ROOM = (
-    '<path d="M-2 2V-42H46V2z" fill="#4a3428"/><path d="M0 0V-40H44V0z" fill="#e8b56c"/><path d="M0 0V-6H44V0z" fill="#c98f52"/>'
-    # shelf with books and a plant
-    '<path d="M1-31H19V-29.500H1z" fill="#7a5238"/><path d="M2-31v-6h2v6zM7-31v-5.500h2v5.500z" fill="#a8483f"/><path d="M4.500-31v-7h2v7z" fill="#3f6b78"/>'
-    '<circle cx="15" cy="-34" r="3" fill="#4f9a68"/><path d="M13-31v-2.500h4v2.500z" fill="#d9c9ad"/>'
-    # desk, monitor, mug
-    '<path d="M3-20L6.500-25L9-24.500V-13.500L6-12.500z" fill="#232a35"/><path d="M9-24.500L20-27.500V-16L9-13.500z" fill="#bfeaff" opacity=".4"/><path d="M8.300-24.300h1.200v10.800h-1.200z" fill="#9fe3ff"/>'
-    '<path d="M0-11H24V-8.500H0z" fill="#7a5238"/><path d="M2-8.500h2V0H2zM20-8.500h2V0h-2z" fill="#5f3f2b"/><path d="M12.500-12h7v1h-7z" fill="#2b323d"/><path d="M1-14h2.500v3H1z" fill="#f4efe4"/>'
-    # chair, legs, sweater
-    '<path d="M38.500-19h2.500V0h-2.500zM26-4h15v2.500H26z" fill="#6b4630"/><path d="M36-7H24Q21-7 21-4V0h4.500V-2.500H36z" fill="#2c313b"/>'
-    '<path d="M25.500-5L25-12Q25-18.500 31.500-19.500H35Q41-18.500 41-11L40.500-5z" fill="#f3ead8"/><path d="M36-17Q38-11 37.500-5" fill="none" stroke="#d5c8ae" stroke-width="1"/>'
-    '<path d="M31-14.500L26-9.300L18.500-12.300" fill="none" stroke="#dccfb6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16.800" cy="-12.900" r="2" fill="#dba983"/>'
-    # neck and face: straight nose, square jaw, short beard
-    '<path d="M28-23.500h6.500v5.500H28z" fill="#c48f69"/><path d="M24.500-34.500V-30L22.600-26.800H24.300V-22L25.500-20.300H30L34-23.500V-34.500z" fill="#dba983"/>'
-    '<path d="M24.300-23.800L26.500-24.300L29.500-27H31V-22.500L29.800-20.300H25.500L24.300-22z" fill="#6b4a38" opacity=".75"/>'
-    '<path d="M24.500-31.300h3.600" stroke="#1d1513" stroke-width="1.500"/><path d="M25.600-29.800v1.300" stroke="#1d1513" stroke-width="1.100"/>'
-    # shoulder-length curly hair
-    '<g fill="#2a1f1c"><path d="M24-32.500Q24-39 31-39.500Q39-39.500 39-31L39.500-18H32.500V-27L30-32z"/><circle cx="25.500" cy="-35" r="2.600"/><circle cx="28.500" cy="-38" r="3"/><circle cx="33.500" cy="-38.800" r="3"/><circle cx="38" cy="-36" r="3.200"/>'
-    '<circle cx="40" cy="-31" r="3"/><circle cx="40.500" cy="-26" r="3"/><circle cx="40" cy="-21" r="3.200"/><circle cx="36.500" cy="-18" r="3"/><circle cx="33" cy="-19.500" r="2.300"/></g>'
-    '<path d="M29-36.500q2-2 4 0M35-34.500q2.500 0 3 3M36-28q2.500 1 2 3.500M35.500-22.500q2 .5 3-1" fill="none" stroke="#5a4238" stroke-width="1"/>'
-    # headphones
-    '<path d="M32-29Q33-37 31.800-41" fill="none" stroke="#8a96a5" stroke-width="1.800"/><ellipse cx="31.800" cy="-28.500" rx="2.700" ry="3.600" fill="#11151b" stroke="#8a96a5" stroke-width=".8"/>'
-)
+def art(name):
+    """Pixel art taken from the banner (assets/pixel-cozy-night.gif), one unit per pixel."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "art", name), encoding="utf-8") as f:
+        return re.search(r"<svg[^>]*>(.*)</svg>", f.read(), re.S)[1]
 
 
 def home(x, y):
-    """The owner's home: the room from the pixel banner, with the ginger cat on the roof."""
-    left, right, height = 25, 18, 56
-    wood, trim = "#7a5238", "#f5ead2"
-    out = block(x, y, left, right, height, ("#dfc9a3", "#a38c66"), "#8a6a55")
-    # parapet and floor lines
-    for level in (20, height - 3):
-        out += panel(x, y - level, -1, left, 2.5, trim) + panel(x, y - level, 1, right, 2.5, "#c4ad86")
-    # ground floor: door with a lamp, and a lit window with flowers
-    out += panel(x - 3, y - 1.5, -1, 7, 14, wood) + panel(x - 4, y - 7.5, -1, 5, 6, "#ffd48a")
-    out += panel(x - 13, y - 11, -1, 9, 7.5, wood) + panel(x - 14, y - 11.7, -1, 7, 6, "#ffc266") + panel(x - 12.5, y - 9.3, -1, 10, 2.5, "#8a5a3c")
-    out += "".join(f'<circle cx="{x - 14 - i * 2.6:g}" cy="{y - 12.5 - i * 1.3:g}" r="1.500" fill="{c}"/>' for i, c in enumerate(["#ff8a9a", "#5faa72", "#ffd15c", "#5faa72"]))
-    # side windows, one pair per floor
-    for dx, up, lit in ((3, 5, True), (10.5, 5, False), (3, 27, False), (10.5, 27, True)):
-        out += panel(x + dx - 0.7, y - up - dx / 2 + 0.7, 1, 5.4, 9.4, "#6e5a42")
-        out += panel(x + dx, y - up - dx / 2, 1, 4, 8, "#ffc266" if lit else "#26303c")
-    # the room, with a flower box under the window
-    out += on_left_wall(x - 23.5, y - 35.5, f'<g transform="scale(.5)">{ROOM}</g>')
-    out += panel(x - 1, y - 21.8, -1, 23, 2.5, "#8a5a3c")
-    out += "".join(f'<circle cx="{x - 3 - i * 3.2:g}" cy="{y - 24.5 - i * 1.6:g}" r="1.400" fill="{"#5faa72" if i % 2 else "#3f8a5c"}"/>' for i in range(7))
+    """The owner's home: a big window into the room from the banner, and the cat on the roof."""
+    left, right, height = 40, 18, 54
+    wood, trim, frame = "#7a5238", "#e9dcc3", "#2c2d33"
+    out = block(x, y, left, right, height, ("#b9a68c", "#85745f"), "#5d5148")
+    for level in (14, height - 3):
+        out += panel(x, y - level, -1, left, 2.5, trim) + panel(x, y - level, 1, right, 2.5, "#b5a382")
+    # ground floor: door, lamp, shop-style window with plants
+    out += panel(x - 4, y - 1.5, -1, 6, 11, wood) + panel(x - 5, y - 5.5, -1, 4, 5, "#ffd48a")
+    out += panel(x - 14, y - 9.5, -1, 20, 7.5, frame) + panel(x - 15, y - 9.8, -1, 8.5, 6, "#ffc266") + panel(x - 24.5, y - 14.5, -1, 8.5, 6, "#ffd48a")
+    out += "".join(f'<circle cx="{x - 15 - i * 3:g}" cy="{y - 9.5 - i * 1.5:g}" r="1.700" fill="{"#5f8a4e" if i % 2 else "#47703f"}"/>' for i in range(7))
+    for dx, up, lit in ((3, 4, True), (10.5, 4, False), (3, 24, False), (10.5, 24, True)):
+        tall = 7 if up == 4 else 14
+        out += panel(x + dx - 0.7, y - up - dx / 2 + 0.7, 1, 5.4, tall + 1.4, frame)
+        out += panel(x + dx, y - up - dx / 2, 1, 4, tall, "#ffc266" if lit else "#26303c")
+    # the room: 94 x 86 pixels shown 36 units wide
+    scale = 36 / 94
+    tall = 86 * scale
+    out += on_left_wall(
+        x - 38,
+        y - 19 - 17.5,
+        f'<path d="M-1 1V{-tall - 1:g}H37V1z" fill="{frame}"/><g transform="translate(0 {-tall:g}) scale({scale:.4f})">{art("room.svg")}</g>',
+    )
     top = y - height
     lights = "".join(
-        f'<circle cx="{x - left + i * 3.57:g}" cy="{top - left / 2 + 3.5 + i * 1.785 + (i % 2):g}" r="1" fill="{"#ff8a6b" if i % 2 else "#ffe09a"}"/>' for i in range(8)
+        f'<circle cx="{x - left + i * 4:g}" cy="{top - left / 2 + 1.5 + i * 2 + (i % 2):g}" r="1.100" fill="{"#ffe9b8" if i % 2 else "#ffcf7a"}"/>' for i in range(11)
     )
     cat = (
-        f'<g transform="translate({x - 3:g} {top - 8:g})"><path class="k" d="M7-1Q13-1 11-7" fill="none" stroke="#e08a3c" stroke-width="2.200" stroke-linecap="round"/>'
-        '<ellipse cx="1" cy="-3" rx="7.500" ry="4.200" fill="#ee9a48"/><path d="M1-7v3M4-6.500v3" stroke="#c9722c" stroke-width="1.200"/>'
-        '<circle cx="-6" cy="-5" r="3.600" fill="#ee9a48"/><path d="M-9-7L-8.800-11L-6-8.300zM-3-7L-3.200-11L-6-8.300z" fill="#ee9a48"/>'
-        '<path d="M-8.300-4.800h1.600M-5.300-4.800h1.600" stroke="#5a3216" stroke-width=".8"/></g>'
-        f'<text class="z" x="{x - 15:g}" y="{top - 20:g}" font-size="8" fill="#e6edf5">z</text>'
+        f'<g transform="translate({x - 23:g} {top - 24:g}) scale(.42)">{art("cat.svg")}</g>'
+        f'<text class="z" x="{x - 22:g}" y="{top - 24:g}" font-size="8" fill="#e6edf5">z</text>'
     )
     return out + lights + cat
 
