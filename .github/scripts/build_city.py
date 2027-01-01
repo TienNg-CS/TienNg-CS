@@ -5,17 +5,31 @@ generates first. Every day is one city block: a plaza, park or car park for a
 quiet day, then a shop, an apartment block, an office and a skyscraper as the
 level goes up.
 """
+import json
+import os
 import random
 import re
+import urllib.request
 
 SNAKE = "assets/snake.svg"
 CITY = "assets/city.svg"
+STATS = "assets/stats.json"  # last known numbers, used when GitHub cannot be reached
 WEEKS = 22
 W, H = 880, 480
 TX, TY = 24, 12  # half width and half height of a block, streets included
 CURB = 5  # street width taken from each side of a block
 OX, OY = 260, 106  # top corner of the city
 SKY = "#0d1420"
+
+QUERY = """query($login: String!) {
+  user(login: $login) {
+    contributionsCollection {
+      totalCommitContributions
+      contributionCalendar { totalContributions }
+    }
+    repositories(first: 100, ownerAffiliations: OWNER, privacy: PUBLIC) { nodes { stargazerCount } }
+  }
+}"""
 
 # Wall colors: (left side, right side)
 BRICK = [("#6b4038", "#96594b"), ("#5c4a44", "#8a7063"), ("#59606b", "#868f9c"), ("#6e6250", "#a39478")]
@@ -33,6 +47,57 @@ def read_levels(svg):
     if not cells:
         raise SystemExit("No contribution cells found in " + SNAKE)
     return {(int(x) // 16, int(y) // 16): int(level_of.get(c, 0)) for c, x, y in cells}
+
+
+def fetch_stats():
+    """Return fresh numbers from GitHub, or the saved ones when that fails."""
+    with open(STATS, encoding="utf-8") as f:
+        saved = json.load(f)
+    token, login = os.environ.get("GITHUB_TOKEN"), os.environ.get("GITHUB_REPOSITORY_OWNER")
+    if not token or not login:
+        return saved
+    try:
+        req = urllib.request.Request(
+            "https://api.github.com/graphql",
+            data=json.dumps({"query": QUERY, "variables": {"login": login}}).encode(),
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as res:
+            user = json.load(res)["data"]["user"]
+        year = user["contributionsCollection"]
+        return {
+            "contributions": year["contributionCalendar"]["totalContributions"],
+            "commits": year["totalCommitContributions"],
+            "stars": sum(repo["stargazerCount"] for repo in user["repositories"]["nodes"]),
+        }
+    except Exception as err:
+        print(f"::warning::GitHub stats unavailable, keeping the last numbers: {err}")
+        return saved
+
+
+def billboard(stats, active_days):
+    """LED board in the empty corner below the city."""
+    cells = [
+        (stats["contributions"], "contributions", "#ffd98f"),
+        (stats["commits"], "public commits", "#5eead4"),
+        (stats["stars"], "stars", "#ffb13d"),
+        (active_days, "active days", "#8fc7e8"),
+    ]
+    x0, y0, width, height = 26, 332, 268, 122
+    out = [
+        f'<rect x="{x0}" y="{y0}" width="{width}" height="{height}" rx="8" fill="#0a0f17" fill-opacity=".92" stroke="#3a4656"/>'
+        f'<path d="M{x0 + width / 2} {y0 + 12}v{height - 24}M{x0 + 14} {y0 + height / 2}h{width - 28}" stroke="#232d3a"/>'
+    ]
+    for i, (value, label, color) in enumerate(cells):
+        x, y = x0 + 18 + (i % 2) * width / 2, y0 + 32 + (i // 2) * height / 2
+        star = ""
+        if label == "stars":
+            star = f'<path transform="translate({x + 9:g} {y - 8:g})" d="M0-9L2.6-3L9-2.5L4.2 1.8L5.6 8L0 4.7L-5.6 8L-4.2 1.8L-9-2.5L-2.6-3z" fill="{color}"/>'
+        out.append(
+            f'{star}<text x="{x + 24 if star else x:g}" y="{y:g}" class="v" fill="{color}">{value:,}</text>'
+            f'<text x="{x:g}" y="{y + 16:g}" class="l">{label}</text>'
+        )
+    return "".join(out)
 
 
 def style_snake(svg):
@@ -192,7 +257,7 @@ def traffic(weeks, rng):
     return f"<style>.c{{animation:c linear infinite}}@keyframes c{{from{{transform:translate(8px,4px)}}to{{transform:translate({dx - 12}px,{dy - 6}px)}}}}</style>" + "".join(out)
 
 
-def draw(levels):
+def draw(levels, stats):
     last = max(week for week, _ in levels)
     first = max(0, last - WEEKS + 1)
     n = last - first + 1
@@ -218,7 +283,7 @@ def draw(levels):
         lots.append(flat(x, y + half / 2, half, "#4d5663" if level else plot.choice(["#3d4551", "#414a56", "#39414c"])))
         blocks.append(building(level, x, y + half / 2 - 1, plot) if level else quiet(x, y, plot))
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Contribution city">
-<style>.w{{animation:w 11s infinite}}.b{{animation:b 2.4s infinite}}.n{{animation:n 7s infinite}}@keyframes w{{0%,88%,to{{opacity:1}}93%{{opacity:.2}}}}@keyframes b{{50%{{opacity:.15}}}}@keyframes n{{0%,90%,94%,to{{opacity:1}}92%,96%{{opacity:.35}}}}</style>
+<style>.v{{font:700 24px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}}.l{{font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;fill:#9fb0c3}}.w{{animation:w 11s infinite}}.b{{animation:b 2.4s infinite}}.n{{animation:n 7s infinite}}@keyframes w{{0%,88%,to{{opacity:1}}93%{{opacity:.2}}}}@keyframes b{{50%{{opacity:.15}}}}@keyframes n{{0%,90%,94%,to{{opacity:1}}92%,96%{{opacity:.35}}}}</style>
 <defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="{SKY}"/><stop offset=".6" stop-color="#1a2636"/><stop offset="1" stop-color="#3a3d45"/></linearGradient><clipPath id="r"><rect width="{W}" height="{H}" rx="12"/></clipPath></defs>
 <g clip-path="url(#r)"><rect width="{W}" height="{H}" fill="url(#g)"/>
 {stars}<circle cx="790" cy="62" r="17" fill="#e6e3d6"/>
@@ -226,6 +291,7 @@ def draw(levels):
 {base}{"".join(lots)}
 {traffic(n, rng)}
 {"".join(blocks)}
+{billboard(stats, sum(level > 0 for level in levels.values()))}
 </g></svg>
 """
 
@@ -233,7 +299,11 @@ def draw(levels):
 if __name__ == "__main__":
     with open(SNAKE, encoding="utf-8") as f:
         snake = f.read()
+    stats = fetch_stats()
+    with open(STATS, "w", encoding="utf-8") as f:
+        json.dump(stats, f, indent=2)
+        f.write("\n")
     with open(CITY, "w", encoding="utf-8") as f:
-        f.write(draw(read_levels(snake)))
+        f.write(draw(read_levels(snake), stats))
     with open(SNAKE, "w", encoding="utf-8") as f:
         f.write(style_snake(snake))

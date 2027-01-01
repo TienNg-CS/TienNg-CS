@@ -23,6 +23,8 @@ jobs:
             assets/snake.svg?palette=github-dark&color_snake=#5eead4&color_dots=#1f2a38,#35546e,#4f8fb0,#f0a04b,#ffd98f
 
       - name: Build Contribution City
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 .github/scripts/build_city.py
 
       - name: Sync Typing Color with Vietnam Time & Weather
