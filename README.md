@@ -21,9 +21,9 @@
 | :--- | :--- | :---: |
 | **[Cica](https://github.com/TienNg-CS/Cica)** | Skincare Routine Builder & AI Advisor | `Python` |
 
-### Contribution Town
+### Contribution City
 <div align="center">
-<img src="./assets/town.svg" width="100%" alt="Night town where every house is a day with contributions" />
+<img src="./assets/city.svg" width="100%" alt="Night city where every building is a day with contributions" />
 </div>
 
 ### Contribution Snake
