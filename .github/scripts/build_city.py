@@ -3,7 +3,8 @@
 Contribution levels (0-4) are read from assets/snake.svg, which the workflow
 generates first. Every day is one city block: a plaza, park or car park for a
 quiet day, then a shop, an apartment block, an office and a skyscraper as the
-level goes up.
+level goes up. The Saigon street in front and the landmarks behind the city are
+extras that do not stand for single days; see saigon.py.
 """
 import json
 import os
@@ -11,14 +12,19 @@ import random
 import re
 import urllib.request
 
+from iso import box, flat, panel, poly
+from saigon import bus, power_lines, rewards, street, streaks, swarm
+
 SNAKE = "assets/snake.svg"
 CITY = "assets/city.svg"
 STATS = "assets/stats.json"  # last known numbers, used when GitHub cannot be reached
 WEEKS = 22
-W, H = 880, 480
+W, H = 880, 514
 TX, TY = 24, 12  # half width and half height of a block, streets included
 CURB = 5  # street width taken from each side of a block
-OX, OY = 260, 106  # top corner of the city
+OX, OY = 296, 104  # top corner of the city
+DEPTH = 10  # 7 days, a boulevard, the Saigon street and a front road
+PAVEMENT = 9.1  # where the front road starts
 SKY = "#0d1420"
 
 QUERY = """query($login: String!) {
@@ -75,21 +81,23 @@ def fetch_stats():
         return saved
 
 
-def billboard(stats, active_days):
+def billboard(stats, active_days, best, current):
     """LED board in the empty corner below the city."""
     cells = [
         (stats["contributions"], "contributions", "#ffd98f"),
         (stats["commits"], "public commits", "#5eead4"),
         (stats["stars"], "stars", "#ffb13d"),
         (active_days, "active days", "#8fc7e8"),
+        (best, "best streak", "#ff9a76"),
+        (current, "current streak", "#a5e07a"),
     ]
-    x0, y0, width, height = 26, 332, 268, 122
+    x0, y0, width, height = 14, 388, 328, 114
     out = [
         f'<rect x="{x0}" y="{y0}" width="{width}" height="{height}" rx="8" fill="#0a0f17" fill-opacity=".92" stroke="#3a4656"/>'
-        f'<path d="M{x0 + width / 2} {y0 + 12}v{height - 24}M{x0 + 14} {y0 + height / 2}h{width - 28}" stroke="#232d3a"/>'
+        f'<path d="M{x0 + width / 3:g} {y0 + 12}v{height - 24}M{x0 + width * 2 / 3:g} {y0 + 12}v{height - 24}M{x0 + 14} {y0 + height / 2}h{width - 28}" stroke="#232d3a"/>'
     ]
     for i, (value, label, color) in enumerate(cells):
-        x, y = x0 + 18 + (i % 2) * width / 2, y0 + 32 + (i // 2) * height / 2
+        x, y = x0 + 10 + (i % 3) * width / 3, y0 + 31 + (i // 3) * height / 2
         star = ""
         if label == "stars":
             star = f'<path transform="translate({x + 9:g} {y - 8:g})" d="M0-9L2.6-3L9-2.5L4.2 1.8L5.6 8L0 4.7L-5.6 8L-4.2 1.8L-9-2.5L-2.6-3z" fill="{color}"/>'
@@ -105,29 +113,6 @@ def style_snake(svg):
     svg = re.sub(r'rx="2" ry="2"', 'rx="6" ry="6"', svg)
     panel = f'<rect x="-16" y="-32" width="880" height="192" rx="12" fill="{SKY}"/>'
     return svg if panel in svg else svg.replace("</style>", "</style>" + panel, 1)
-
-
-def poly(points, fill):
-    return f'<path d="M{"L".join(f"{x:g} {y:g}" for x, y in points)}z" fill="{fill}"/>'
-
-
-def panel(x, y, side, width, height, fill, extra=""):
-    """A flat shape on a wall. It starts at (x, y) and runs away from the front corner."""
-    return f'<path d="M{x:g} {y:g}l{side * width:g} {-width / 2:g}v{-height:g}l{-side * width:g} {width / 2:g}z" fill="{fill}"{extra}/>'
-
-
-def flat(x, y, half, fill):
-    """A horizontal diamond whose front corner is (x, y)."""
-    return poly([(x - half, y - half / 2), (x, y - half), (x + half, y - half / 2), (x, y)], fill)
-
-
-def box(x, y, half, height, colors, roof="#3a424e"):
-    """A building block whose front corner stands at (x, y)."""
-    return (
-        panel(x, y, -1, half, height, colors[0])
-        + panel(x, y, 1, half, height, colors[1])
-        + flat(x, y - height, half, roof)
-    )
 
 
 def light(rng, chance):
@@ -243,18 +228,26 @@ def skyline(rng):
     return "".join(out)
 
 
-def traffic(weeks, rng):
-    """Cars driving along the streets. Buildings are drawn later and hide them correctly."""
-    dx, dy = weeks * TX, weeks * TY
+def traffic(lanes, rng):
+    """Vehicles on lanes of (row, heading down right?, drawing). Later buildings hide them."""
     out = []
-    for street in range(1, 7):
-        x, y = OX - street * TX, OY + street * TY
-        seconds = rng.randint(26, 44)
+    for i, (row, forward, what) in enumerate(lanes):
+        seconds = rng.randint(30, 44) if row < 7 else 36
+        delay = rng.randint(0, seconds) if row < 7 else i * 12 + 3
         out.append(
-            f'<g transform="translate({x} {y})"><g class="c" style="animation-duration:{seconds}s;animation-delay:-{rng.randint(0, seconds)}s">'
-            f"{car(rng.choice(CARS[:4]))}</g></g>"
+            f'<g transform="translate({OX - row * TX:g} {OY + row * TY:g})"><g class="c{"" if forward else " r"}" '
+            f'style="animation-duration:{seconds}s;animation-delay:-{delay}s">{what}</g></g>'
         )
-    return f"<style>.c{{animation:c linear infinite}}@keyframes c{{from{{transform:translate(8px,4px)}}to{{transform:translate({dx - 12}px,{dy - 6}px)}}}}</style>" + "".join(out)
+    return "".join(out)
+
+
+def drive(weeks):
+    """CSS that moves the traffic from one end of the city to the other."""
+    dx, dy = weeks * TX, weeks * TY
+    return (
+        f"<style>.c{{animation:c linear infinite}}.r{{animation-direction:reverse}}@keyframes c{{from{{transform:translate(16px,8px)}}4%,96%{{opacity:1}}"
+        f"from,to{{opacity:0}}to{{transform:translate({dx - 16}px,{dy - 8}px)}}}}</style>"
+    )
 
 
 def draw(levels, stats):
@@ -266,13 +259,22 @@ def draw(levels, stats):
         f'<circle cx="{rng.randint(10, W - 10)}" cy="{rng.randint(10, 200)}" r="{rng.choice([0.7, 1])}" fill="#dfe7f0" opacity=".55"/>'
         for _ in range(26)
     )
-    right, front = (OX + n * TX, OY + n * TY), (OX + (n - 7) * TX, OY + (n + 7) * TY)
-    left, deep = (OX - 7 * TX, OY + 7 * TY), 14
+    right, front = (OX + n * TX, OY + n * TY), (OX + (n - DEPTH) * TX, OY + (n + DEPTH) * TY)
+    left, deep = (OX - DEPTH * TX, OY + DEPTH * TY), 14
     base = (
         poly([left, front, (front[0], front[1] + deep), (left[0], left[1] + deep)], "#141a23")
         + poly([right, front, (front[0], front[1] + deep), (right[0], right[1] + deep)], "#1c2430")
         + poly([(OX, OY), right, front, left], "#262d38")
     )
+    best, current = streaks(levels)
+    mark = f"M{OX - 7.52 * TX:g} {OY + 7.52 * TY:g}l{n * TX} {n * TY}"
+    boulevard = f'<path d="{mark}" stroke="#c9b878" stroke-dasharray="7 6" opacity=".55"/>'
+    pavement = poly([(OX + (a - b) * TX, OY + (a + b) * TY) for a, b in ((0, 8.02), (n, 8.02), (n, PAVEMENT), (0, PAVEMENT))], "#525a66")
+    back = [(row, True, car(rng.choice(CARS[:4])) if row % 2 else swarm(3, rng)) for row in range(1, 7)]
+    back += [(7.3, False, swarm(6, rng, False)), (7.3, False, car("#e0a63a")), (7.75, True, swarm(6, rng)), (7.75, True, bus())]
+    front_road = [(9.38, False, swarm(6, rng, False)), (9.38, False, swarm(4, rng, False)), (9.38, False, car("#4b7fc9"))]
+    front_road += [(9.78, True, swarm(8, rng)), (9.78, True, bus()), (9.78, True, swarm(5, rng))]
+    shops, signs = street(n, lambda w: (OX + (w - 7.9) * TX, OY + (w + 9.9) * TY - 4), rng)
     lots, blocks = [], []
     half = TX - CURB
     for week, day in sorted(((w, d) for w in range(first, last + 1) for d in range(7)), key=lambda p: (sum(p), p)):
@@ -283,15 +285,18 @@ def draw(levels, stats):
         lots.append(flat(x, y + half / 2, half, "#4d5663" if level else plot.choice(["#3d4551", "#414a56", "#39414c"])))
         blocks.append(building(level, x, y + half / 2 - 1, plot) if level else quiet(x, y, plot))
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Contribution city">
-<style>.v{{font:700 24px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}}.l{{font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;fill:#9fb0c3}}.w{{animation:w 11s infinite}}.b{{animation:b 2.4s infinite}}.n{{animation:n 7s infinite}}@keyframes w{{0%,88%,to{{opacity:1}}93%{{opacity:.2}}}}@keyframes b{{50%{{opacity:.15}}}}@keyframes n{{0%,90%,94%,to{{opacity:1}}92%,96%{{opacity:.35}}}}</style>
+<style>.v{{font:700 24px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}}.l{{font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;fill:#9fb0c3}}.t{{font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:800;text-anchor:middle}}.f{{animation:f 60s linear infinite}}.k{{animation:k 4s ease-in-out infinite;transform-origin:7px -1px}}.z{{font-family:monospace;animation:z 4s infinite}}@keyframes f{{to{{transform:rotate(360deg)}}}}@keyframes k{{50%{{transform:rotate(14deg)}}}}@keyframes z{{0%{{opacity:0;transform:translate(0,0)}}40%{{opacity:1}}to{{opacity:0;transform:translate(-6px,-12px)}}}}.w{{animation:w 11s infinite}}.b{{animation:b 2.4s infinite}}.n{{animation:n 7s infinite}}@keyframes w{{0%,88%,to{{opacity:1}}93%{{opacity:.2}}}}@keyframes b{{50%{{opacity:.15}}}}@keyframes n{{0%,90%,94%,to{{opacity:1}}92%,96%{{opacity:.35}}}}</style>
 <defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="{SKY}"/><stop offset=".6" stop-color="#1a2636"/><stop offset="1" stop-color="#3a3d45"/></linearGradient><clipPath id="r"><rect width="{W}" height="{H}" rx="12"/></clipPath></defs>
 <g clip-path="url(#r)"><rect width="{W}" height="{H}" fill="url(#g)"/>
-{stars}<circle cx="790" cy="62" r="17" fill="#e6e3d6"/>
-{skyline(rng)}
-{base}{"".join(lots)}
-{traffic(n, rng)}
+{stars}<circle cx="756" cy="52" r="16" fill="#e6e3d6"/>
+{skyline(rng)}{rewards(best, 410)}
+{base}{"".join(lots)}{boulevard}{pavement}
+{drive(n)}{traffic(back, rng)}
 {"".join(blocks)}
-{billboard(stats, sum(level > 0 for level in levels.values()))}
+{shops}
+{power_lines(n, lambda w: (OX + (w - PAVEMENT + 0.06) * TX, OY + (w + PAVEMENT) * TY))}{signs}
+{traffic(front_road, rng)}
+{billboard(stats, sum(level > 0 for level in levels.values()), best, current)}
 </g></svg>
 """
 
