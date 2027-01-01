@@ -26,7 +26,7 @@
 ### Selected Work
 | Project | Description | Language |
 | :--- | :--- | :---: |
-| **[Group-Project-Intro-To-CS](https://github.com/TienNg-CS/Group-Project-Intro-To-CS)** | AI Facial Skin Analysis and Skincare Product Recommendation System | `Python` |
+| **[Cica](https://github.com/TienNg-CS/Cica)** | Skincare Routine Builder & AI Advisor | `Python` |
 
 ### 3D Contribution City
 <div align="center">
