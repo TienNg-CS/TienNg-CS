@@ -80,7 +80,7 @@ def cica(p):
     # mascot on its round stage, and the floating score card
     x, y = p.pos(2.2, 1.3, top)
     out += f'<ellipse cx="{x:g}" cy="{y:g}" rx="15" ry="7.500" fill="#2f7a57"/><ellipse cx="{x:g}" cy="{y - 2.5:g}" rx="15" ry="7.500" fill="{CREAM}"/><ellipse cx="{x:g}" cy="{y - 2.5:g}" rx="11.500" ry="5.500" fill="#ffe9a8"/>'
-    out += f'<g transform="translate({x - 24:g} {y - 62:g}) scale(.62)">{art("cica-mascot.svg")}</g>'
+    out += f'<g transform="translate({x - 27:g} {y - 62:g}) scale(.55)">{art("cica-mascot.svg")}</g>'
     x, y = p.pos(1.12, 1.12, top)
-    out += f'<path d="M{x:g} {y:g}v-16" stroke="#cfd8d0" stroke-width="1.400"/><g transform="translate({x - 19:g} {y - 35:g}) scale(.86)"><g class="p">{art("cica-score.svg")}</g></g>'
+    out += f'<ellipse cx="{x + 1:g}" cy="{y + 2.5:g}" rx="9" ry="3" fill="#1d4a33" opacity=".5"/><g transform="translate({x - 18.5:g} {y - 20.5:g}) scale(.76)"><g class="p">{art("cica-score.svg")}</g></g>'
     return out + planter(p, 0.25, 0.3) + planter(p, 1.14, 0.3) + planter(p, 1.76, 0.3) + planter(p, 2.68, 0.3)
