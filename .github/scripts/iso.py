@@ -1,4 +1,5 @@
 """Small helpers for drawing 2:1 isometric shapes as SVG paths."""
+import base64
 import os
 import re
 
@@ -51,3 +52,9 @@ def art(name):
     """The contents of a drawing in the art folder."""
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "art", name), encoding="utf-8") as f:
         return re.search(r"<svg[^>]*>(.*)</svg>", f.read(), re.S)[1].strip()
+
+
+def picture(name):
+    """A WebP picture from the art folder as a data address, because an SVG inside a README cannot load other files."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "art", name), "rb") as f:
+        return "data:image/webp;base64," + base64.b64encode(f.read()).decode()

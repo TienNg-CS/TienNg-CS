@@ -2,12 +2,14 @@
 
 The cream wall carries the logo, the side is a wall of tropical leaves,
 and the mascot stands on the roof next to the routine score.
+The mascot and the mark are the original pictures of the project (github.com/TienNg-CS/Cica).
 """
 import random
 
-from iso import art
+from iso import art, picture
 
 CREAM, DEEP, LIT = "#f6f5ec", "#12372a", "#ffe9b8"
+FRAMES, CELL, TALL = 31, 108, 150  # cica-twirl.webp: one row of frames, first the standing one, then a full turn
 GREENS = ["#1d5b3c", "#2a7a4d", "#3b9a5c", "#57b268", "#174a33"]
 
 
@@ -27,6 +29,16 @@ def leaves(width, low, high, seed):
             x += 4.2
         row -= 4
     return out
+
+
+def mascot(x, y, height):
+    """Cica standing with her feet at (x, y). Every few seconds she twirls once."""
+    k = height / TALL
+    return (
+        f'<style>.k{{animation:k 9s infinite}}@keyframes k{{0%,72%{{transform:none;animation-timing-function:steps({FRAMES},end)}}to{{transform:translateX({-CELL * FRAMES}px)}}}}</style>'
+        f'<svg x="{x - 51 * k:g}" y="{y - 145 * k:g}" width="{CELL * k:g}" height="{height:g}" viewBox="0 0 {CELL} {TALL}">'
+        f'<image class="k" width="{CELL * FRAMES}" height="{TALL}" href="{picture("cica-twirl.webp")}"/></svg>'
+    )
 
 
 def planter(p, s, t):
@@ -66,7 +78,7 @@ def cica(p):
     out += p.side(s1, t0, t1, 0, top, "#0f3324") + p.on_side(s1, t0, 0, leaves(depth, 0, top, 7))
     out += p.on_side(s1, t0, 0, f'<path d="M5 0V-14H{depth - 5:g}V0z" fill="{DEEP}"/><path d="M6.200 0V-13H{depth - 6.2:g}V0z" fill="#ffdc9a"/><path d="M{depth / 2:g} 0V-13" stroke="{DEEP}"/>')
     out += p.front(s0, s1, t0, 0, top, CREAM) + p.on_front(s0, t0, 0, shopfront(width))
-    out += p.on_front(s0, t0, 0, f'<g transform="translate(13 -33) scale(.83)">{art("cica-logo.svg")}</g>')
+    out += p.on_front(s0, t0, 0, f'<image x="3" y="-43.500" width="20" height="20" href="{picture("cica-mark.webp")}"/><g transform="translate(25.300 -28) scale(.84)">{art("cica-wordmark.svg")}</g>')
     # the three feature tags of the banner
     out += p.on_front(s0, t0, 0, "".join(f'<path d="M{x:g}-20.800h{w}" stroke="#b9dcc8" stroke-width="2.600" stroke-linecap="round"/>' for x, w in ((6, 12), (24, 14), (44, 11))))
     # canopy with a warm strip of light below it
@@ -80,7 +92,7 @@ def cica(p):
     # mascot on its round stage, and the floating score card
     x, y = p.pos(2.2, 1.3, top)
     out += f'<ellipse cx="{x:g}" cy="{y:g}" rx="15" ry="7.500" fill="#2f7a57"/><ellipse cx="{x:g}" cy="{y - 2.5:g}" rx="15" ry="7.500" fill="{CREAM}"/><ellipse cx="{x:g}" cy="{y - 2.5:g}" rx="11.500" ry="5.500" fill="#ffe9a8"/>'
-    out += f'<g transform="translate({x - 27:g} {y - 62:g}) scale(.55)">{art("cica-mascot.svg")}</g>'
+    out += mascot(x, y - 1.5, 66)
     x, y = p.pos(1.12, 1.12, top)
     out += f'<ellipse cx="{x + 1:g}" cy="{y + 2.5:g}" rx="9" ry="3" fill="#1d4a33" opacity=".5"/><g transform="translate({x - 18.5:g} {y - 20.5:g}) scale(.76)"><g class="p">{art("cica-score.svg")}</g></g>'
     return out + planter(p, 0.25, 0.3) + planter(p, 1.14, 0.3) + planter(p, 1.76, 0.3) + planter(p, 2.68, 0.3)
