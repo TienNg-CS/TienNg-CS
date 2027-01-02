@@ -15,6 +15,7 @@ import random
 import re
 import urllib.request
 
+from board import HEIGHT, SCALE, WIDTH, board
 from green import area, lamp, month_road, park, small_tree
 from iso import box, flat, panel, poly
 from metro import cars_for, metro
@@ -94,34 +95,6 @@ def fetch_stats():
     except Exception as err:
         print(f"::warning::GitHub stats unavailable, keeping the last numbers: {err}")
         return saved
-
-
-def billboard(stats, active_days, best, current):
-    """LED board on the water below the city."""
-    cells = [
-        (stats["contributions"], "contributions", "#ffd98f"),
-        (stats["commits"], "public commits", "#5eead4"),
-        (stats["stars"], "stars", "#ffb13d"),
-        (active_days, "active days", "#8fc7e8"),
-        (best, "best streak", "#ff9a76"),
-        (current, "current streak", "#a5e07a"),
-    ]
-    x0, y0, width, height = 0, 0, 328, 114
-    out = [
-        f'<g transform="translate(22 {H - 22 - 114 * 1.36:g}) scale(1.36)">'
-        f'<rect x="{x0}" y="{y0}" width="{width}" height="{height}" rx="8" fill="#0a0f17" fill-opacity=".92" stroke="#3a4656"/>'
-        f'<path d="M{x0 + width / 3:g} {y0 + 12}v{height - 24}M{x0 + width * 2 / 3:g} {y0 + 12}v{height - 24}M{x0 + 14} {y0 + height / 2}h{width - 28}" stroke="#232d3a"/>'
-    ]
-    for i, (value, label, color) in enumerate(cells):
-        x, y = x0 + 10 + (i % 3) * width / 3, y0 + 31 + (i // 3) * height / 2
-        star = ""
-        if label == "stars":
-            star = f'<path transform="translate({x + 9:g} {y - 8:g})" d="M0-9L2.6-3L9-2.5L4.2 1.8L5.6 8L0 4.7L-5.6 8L-4.2 1.8L-9-2.5L-2.6-3z" fill="{color}"/>'
-        out.append(
-            f'{star}<text x="{x + 24 if star else x:g}" y="{y:g}" class="v" fill="{color}">{value:,}</text>'
-            f'<text x="{x:g}" y="{y + 16:g}" class="l">{label}</text>'
-        )
-    return "".join(out) + "</g>"
 
 
 def style_snake(svg):
@@ -410,7 +383,7 @@ def draw(levels, stats, today):
         + [(PAVEMENT + 0.66, True, swarm(8, rng)), (PAVEMENT + 0.66, True, bus()), (PAVEMENT + 0.66, True, swarm(5, rng))]
     )
     boats = traffic([(SHORE + 2.2, True, water_bus())], rng, 75) + traffic([(SHORE + 3.6, False, sampan()), (SHORE + 1.3, False, sampan())], rng, 130)
-    board_right, board_top = 22 + 328 * 1.36 + 22, H - 22 - 114 * 1.36 - 16
+    board_right, board_top = 22 + WIDTH * SCALE + 22, H - 22 - HEIGHT * SCALE - 16
 
     def open_water(x, y):
         """Keep lanterns inside the picture and away from the LED board, the caption and the pier."""
@@ -427,7 +400,7 @@ def draw(levels, stats, today):
     front_months = "".join(month_sign(a, SHORE - 0.12, text) for a, text in halves[1][3])
     best, current = streaks(levels)
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Contribution city">
-<style>.v{{font:700 24px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}}.l{{font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;fill:#9fb0c3}}.t{{font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:800;text-anchor:middle}}.f{{animation:f 60s linear infinite}}.p{{animation:p 2.6s ease-in-out infinite}}@keyframes p{{50%{{transform:translateY(-4px)}}}}.z{{font-family:monospace;animation:z 4s infinite}}@keyframes f{{to{{transform:rotate(360deg)}}}}@keyframes z{{0%{{opacity:0;transform:translate(0,0)}}40%{{opacity:1}}to{{opacity:0;transform:translate(-6px,-12px)}}}}.w{{animation:w 11s infinite}}.b{{animation:b 2.4s infinite}}.n{{animation:n 7s infinite}}@keyframes w{{0%,88%,to{{opacity:1}}93%{{opacity:.2}}}}@keyframes b{{50%{{opacity:.15}}}}@keyframes n{{0%,90%,94%,to{{opacity:1}}92%,96%{{opacity:.35}}}}</style>
+<style>.l{{font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;fill:#9fb0c3}}.t{{font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:800;text-anchor:middle}}.f{{animation:f 60s linear infinite}}.p{{animation:p 2.6s ease-in-out infinite}}@keyframes p{{50%{{transform:translateY(-4px)}}}}.z{{font-family:monospace;animation:z 4s infinite}}@keyframes f{{to{{transform:rotate(360deg)}}}}@keyframes z{{0%{{opacity:0;transform:translate(0,0)}}40%{{opacity:1}}to{{opacity:0;transform:translate(-6px,-12px)}}}}.w{{animation:w 11s infinite}}.b{{animation:b 2.4s infinite}}.n{{animation:n 7s infinite}}@keyframes w{{0%,88%,to{{opacity:1}}93%{{opacity:.2}}}}@keyframes b{{50%{{opacity:.15}}}}@keyframes n{{0%,90%,94%,to{{opacity:1}}92%,96%{{opacity:.35}}}}</style>
 <defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="{SKY}"/><stop offset=".35" stop-color="#1a2636"/><stop offset=".52" stop-color="#3a3d45"/></linearGradient><linearGradient id="h" x2="0" y2="1"><stop stop-color="#21384d"/><stop offset=".5" stop-color="#15293d"/><stop offset="1" stop-color="#0e1c2c"/></linearGradient><clipPath id="r"><rect width="{W}" height="{H}" rx="16"/></clipPath></defs>
 <g clip-path="url(#r)"><rect width="{W}" height="{H}" fill="url(#g)"/>
 {stars}<circle cx="150" cy="96" r="24" fill="#e6e3d6"/>
@@ -440,7 +413,7 @@ def draw(levels, stats, today):
 {halves[1][1]}{back_lane}{stack(halves[1][2])}
 {shops}{lines}{front_road}{quay(at, LENGTH, QUAY, SHORE, WALL)}{pier(at, 15, SHORE, WALL)}
 {lanterns(at, stats["stars"], LENGTH, SHORE, open_water)}{boats}{back_months}{front_months}{signs}
-{billboard(stats, sum(level > 0 for level in levels.values()), best, current)}{caption}
+{board(stats, levels, best, current, H - 22)}{caption}
 </g></svg>
 """
 
