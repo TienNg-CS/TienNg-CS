@@ -1,0 +1,25 @@
+<!-- The Cica mascot, redrawn from the project banner -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 100">
+<path d="M33 74h6.500v14H33zM42 74h6.500v14H42z" fill="#f3cdb4"/>
+<path d="M32 84h8v11H29.500Q29 91 32 90zM41.500 84h8v6Q52.500 91 52 95H41.500z" fill="#fbfcf6"/><path d="M29.300 94.500H40V97H29.300zM41.500 94.500H52.200V97H41.500z" fill="#a9bd7c"/>
+<path d="M27.500 60Q24 66 27.500 70.500M52 60Q56 66 53.500 72" fill="none" stroke="#f3cdb4" stroke-width="3.800" stroke-linecap="round"/>
+<path d="M30.500 66H49.500L50.500 77.500H41.700L40.500 74.500L39.500 77.500H30z" fill="#eef1e6"/>
+<path d="M32 53H47.500Q53 55 54.500 62L49.800 64V68.500H30.500V64L25.800 62.500Q27 55 32 53z" fill="#fff"/><path d="M34.500 53.500Q40 57 45.500 53.500" fill="none" stroke="#a9bd7c" stroke-width="1.800"/>
+<path d="M32 54L42.500 67M30.500 67.500H50" stroke="#93a866" stroke-width="1.500" fill="none"/><rect x="40.500" y="65" width="9.500" height="7" rx="1.800" fill="#a9bd7c"/><path d="M40.500 67.500h9.500" stroke="#7f9455" stroke-width=".7"/>
+<path d="M44.500 62Q41 62 41.500 58.800Q45 59 44.500 62Q44.500 59.500 47.500 59.700Q47.500 62 44.500 62z" fill="#8fb04a"/>
+<path d="M17 30Q14 46 21 50L50 54Q62 52 64 34z" fill="#6fa426"/>
+<path d="M19 33Q20 22 30 22H46Q55.500 23 55.500 34V45Q55 54.500 46 54.500H28Q19 54 19 45z" fill="#f9dcc8"/>
+<path d="M28.500 8.500Q32 1.500 37.500 4.500Q40.500 7 40.500 12" fill="none" stroke="#86bd35" stroke-width="3.600" stroke-linecap="round"/>
+<path d="M9.500 37.500C9 25 21 11.500 39 10C57 7 69 22 68 35.500C67.500 42 64 47 59 47C57.500 40 57.500 33 52.500 29C46 24.500 41 26.500 37 27C30 27.500 25 25 21 31C19 35.500 20.500 41 18 43.500C13 43 9.500 41.500 9.500 37.500z" fill="#8ccb37"/>
+<path d="M21 31C25 25 30 27.500 37 27C41 26.500 46 24.500 52.500 29Q50 20 38 19.500Q24 20 21 31z" fill="#cdf062"/>
+<path d="M39 11Q24 15 13.500 36M39 11Q31 14 27 23M40 11Q49 14 52 25M40 11Q58 15 63.500 38" fill="none" stroke="#c3e887" stroke-width=".9"/>
+<g fill="#eefad0"><circle cx="52.500" cy="17" r="2.400"/><circle cx="62.500" cy="32" r="2.700"/><circle cx="62" cy="25" r="1.700"/><circle cx="35" cy="15.500" r="1.400"/><circle cx="14" cy="27" r="1.600"/></g>
+<path d="M22.500 31.500Q25 29.500 27.500 30.800M43.500 31Q46.500 29.800 49 32" fill="none" stroke="#5d8f2c" stroke-width="1.100" stroke-linecap="round"/>
+<ellipse cx="26.200" cy="40.500" rx="4.300" ry="5.600" fill="#fff"/><ellipse cx="45" cy="41" rx="5" ry="5.800" fill="#fff"/>
+<ellipse cx="26.400" cy="40.500" rx="3.500" ry="5.200" fill="#15220e"/><ellipse cx="44.300" cy="41" rx="4" ry="5.400" fill="#15220e"/>
+<path d="M23.300 42.500Q26.400 41.500 29.500 42.500Q28.800 45.700 26.400 45.700T23.300 42.500zM40.700 43Q44.300 42 47.900 43Q47 46.400 44.300 46.400T40.700 43z" fill="#8fd03a"/>
+<g fill="#fff"><circle cx="25" cy="38" r="1.400"/><circle cx="42.700" cy="38.300" r="1.600"/><circle cx="27.800" cy="41" r=".7"/><circle cx="46" cy="41.500" r=".8"/></g>
+<path d="M21.800 37.500Q23.500 34.300 27.500 35M39.500 36.500Q43.500 33.800 49.800 38.300" fill="none" stroke="#15220e" stroke-width="1" stroke-linecap="round"/>
+<ellipse cx="23" cy="47.500" rx="3.200" ry="2.200" fill="#f79aa2" opacity=".8"/><ellipse cx="48.500" cy="48.800" rx="4" ry="2.200" fill="#f79aa2" opacity=".8"/>
+<path d="M32 46H38.500Q38 49.500 35.200 49.500T32 46z" fill="#e0606c"/>
+</svg>

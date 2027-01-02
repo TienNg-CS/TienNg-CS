@@ -1,4 +1,6 @@
 """Small helpers for drawing 2:1 isometric shapes as SVG paths."""
+import os
+import re
 
 
 def poly(points, fill):
@@ -43,3 +45,9 @@ def sign(x, y, width, height, text, background, color, extra=""):
         f'<text x="{width / 2:g}" y="{-height * 0.22:g}" font-size="{height * 0.82:g}" textLength="{width - 4:g}" '
         f'lengthAdjust="spacingAndGlyphs" class="t" fill="{color}"{extra}>{text}</text>',
     )
+
+
+def art(name):
+    """The contents of a drawing in the art folder."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "art", name), encoding="utf-8") as f:
+        return re.search(r"<svg[^>]*>(.*)</svg>", f.read(), re.S)[1].strip()

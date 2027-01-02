@@ -4,20 +4,20 @@
 - rewards on the horizon for long contribution streaks
 """
 import math
-import os
-import re
 
+from cica import cica
 from landmarks import LANDMARKS, Site
-from iso import block, box, flat, on_left_wall, panel, poly, sign
+from iso import art, block, box, flat, on_left_wall, panel, poly, sign
 
-# Every project gets its own shop: (name on the sign, sign color). Newest last.
-PROJECTS = [("CICA", "#8ff0c4")]
+# Cica has its own flagship store (cica.py). Every other project gets a shop: (name on the sign, sign color). Newest last.
+PROJECTS = []
 
 FACADES = [("#c9a24f", "#8f7238"), ("#6f9c8c", "#4c7064"), ("#c98a78", "#8f5f52"), ("#8fa3c2", "#62728c"), ("#cfc3a4", "#948a70"), ("#a87f9a", "#76586c")]
 SHIRTS = ["#e4574f", "#4fa3e4", "#f0c24a", "#e8e8e8", "#6fc28a", "#c98ae0"]
 # One letter per lot: t houses, c cafe, b banh mi, p pho, H home, P project, g trees, . open pavement.
-# Capitals listed in landmarks.py are famous places; each is followed by a _ for every further lot it takes.
-STREET = "X_btH.PD__cO___bS__PI____ptM__cR__."
+# C is the Cica store, and capitals listed in landmarks.py are famous places; each is followed by a _ for every further lot it takes.
+STREET = "X_btHC__D__cO___bS__PI____ptM__cR__"
+PLACES = {**LANDMARKS, "C": (cica, 3)}
 
 WHEEL_DAYS, TOWER_DAYS = 7, 30
 
@@ -132,12 +132,6 @@ def stall(x, y, text, colors, rng, signs):
     return out + stools(x - 17, y - 5, rng)
 
 
-def art(name):
-    """Pixel art taken from the banner (assets/pixel-cozy-night.gif), one unit per pixel."""
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "art", name), encoding="utf-8") as f:
-        return re.search(r"<svg[^>]*>(.*)</svg>", f.read(), re.S)[1]
-
-
 def home(x, y, rng, signs):
     """The owner's home: a tube house like its neighbours, plus the cat on the roof and a map label above."""
     width, depth, height = 11, 17, 34
@@ -154,9 +148,9 @@ def home(x, y, rng, signs):
     out += f'<g transform="translate({x - 5:g} {top - 11:g}) scale(.27)">{art("cat.svg")}</g><text class="z" x="{x - 5:g}" y="{top - 11:g}" font-size="6" fill="#e6edf5">z</text>'
     # map label floating over the roof, in the style of a maps app
     signs.append(
-        f'<g transform="translate({x + 3:g} {top - 17:g}) scale(1.1)"><g class="p"><path d="M0 0L-5-7H-32Q-38-7-38-13V-16Q-38-22-32-22H32Q38-22 38-16V-13Q38-7 32-7H5z" fill="#ff5d5d" stroke="#fff3df" stroke-width="1.200"/>'
-        '<path d="M-33.500-14.500L-28-20L-22.500-14.500H-24V-9.500H-32V-14.500z" fill="#fff3df"/><path d="M-29.200-9.500v-3h2.400v3z" fill="#ff5d5d"/>'
-        '<text x="7" y="-11.200" font-size="9" textLength="52" lengthAdjust="spacingAndGlyphs" class="t" fill="#fffaf0">MEIN HAUS</text></g></g>'
+        f'<g transform="translate({x + 3:g} {top - 17:g}) scale(1.1)"><g class="p"><path d="M0 0L-5-7H-46Q-52-7-52-13V-16Q-52-22-46-22H18Q24-22 24-16V-13Q24-7 18-7H5z" fill="#ff5d5d" stroke="#fff3df" stroke-width="1.200"/>'
+        '<g transform="translate(-14 0)"><path d="M-33.500-14.500L-28-20L-22.500-14.500H-24V-9.500H-32V-14.500z" fill="#fff3df"/><path d="M-29.200-9.500v-3h2.400v3z" fill="#ff5d5d"/>'
+        '<text x="7" y="-11.200" font-size="9" textLength="52" lengthAdjust="spacingAndGlyphs" class="t" fill="#fffaf0">MEIN HAUS</text></g></g></g>'
     )
     return out
 
@@ -181,8 +175,8 @@ def street(n, at, place, edge, rng):
         kind = STREET[week % len(STREET)]
         if kind == "_":
             continue
-        if kind in LANDMARKS:
-            out.append(LANDMARKS[kind][0](Site(place, week, edge)))
+        if kind in PLACES:
+            out.append(PLACES[kind][0](Site(place, week, edge)))
             continue
         x, y = at(week)
         if kind != ".":  # trees at the back of the lot
@@ -216,7 +210,7 @@ def power_lines(n, at):
     poles, wires, run = "", [], []
     for week in range(n + 1):
         kind = STREET[week % len(STREET)] if week < n else "_"
-        if kind != "_" and kind not in LANDMARKS:
+        if kind != "_" and kind not in PLACES:
             run.append(week)
             continue
         if len(run) > 1:
