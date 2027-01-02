@@ -9,7 +9,6 @@ import random
 from iso import art, picture
 
 CREAM, DEEP, LIT = "#f6f5ec", "#12372a", "#ffe9b8"
-FRAMES, CELL, TALL = 31, 108, 150  # cica-twirl.webp: one row of frames, first the standing one, then a full turn
 GREENS = ["#1d5b3c", "#2a7a4d", "#3b9a5c", "#57b268", "#174a33"]
 
 
@@ -32,13 +31,9 @@ def leaves(width, low, high, seed):
 
 
 def mascot(x, y, height):
-    """Cica standing with her feet at (x, y). Every few seconds she twirls once."""
-    k = height / TALL
-    return (
-        f'<style>.k{{animation:k 9s infinite}}@keyframes k{{0%,72%{{transform:none;animation-timing-function:steps({FRAMES},end)}}to{{transform:translateX({-CELL * FRAMES}px)}}}}</style>'
-        f'<svg x="{x - 51 * k:g}" y="{y - 145 * k:g}" width="{CELL * k:g}" height="{height:g}" viewBox="0 0 {CELL} {TALL}">'
-        f'<image class="k" width="{CELL * FRAMES}" height="{TALL}" href="{picture("cica-twirl.webp")}"/></svg>'
-    )
+    """Cica running with her foot at (x, y)."""
+    k = height / 340  # the picture is 202 x 340 pixels and her foot is at (124, 315)
+    return f'<image x="{x - 124 * k:g}" y="{y - 315 * k:g}" width="{202 * k:g}" height="{height:g}" href="{picture("cica-mascot.webp")}"/>'
 
 
 def planter(p, s, t):
