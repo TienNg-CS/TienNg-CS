@@ -6,7 +6,7 @@
 
 <!-- TYPING-SVG-START -->
 <a href="https://git.io/typing-svg">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=2800&pause=1000&color=D97706&center=true&vCenter=true&width=580&lines=Hi%2C+I'm+Tien+Nguyen+-+CSE+-+AI%2FML;Welcome+to+my+cozy+corner+on+GitHub" alt="Typing SVG" />
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=2800&pause=1000&color=0284C7&center=true&vCenter=true&width=580&lines=Hi%2C+I'm+Tien+Nguyen+-+CSE+-+AI%2FML;Welcome+to+my+cozy+corner+on+GitHub" alt="Typing SVG" />
 </a>
 <!-- TYPING-SVG-END -->
 
